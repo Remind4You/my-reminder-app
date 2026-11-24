@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Reminder & AI Agent</title>
+  <!-- Tailwind CSS & Font Awesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; }
+    /* ซ่อน Scrollbar เพื่อความสวยงามบนมือถือ */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen">
+
+  <!-- กรอบแอปจำลองขนาดมือถือ -->
+  <div class="w-full max-w-md bg-white shadow-xl min-h-screen flex flex-col relative pb-20">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white p-5 rounded-b-3xl shadow-md">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-bell text-amber-300"></i> My Reminder
+          </h1>
+          <p class="text-xs text-indigo-200 mt-0.5">Firebase + AI Agent (Free Plan)</p>
+        </div>
+        <span id="statusBadge" class="text-[11px] bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 px-2.5 py-1 rounded-full">
+          <i class="fa-solid fa-circle text-[8px] text-emerald-400 mr-1"></i>พร้อมใช้งาน
+        </span>
+      </div>
+    </header>
+
+    <!-- ==================== SECTION 1: REMINDERS ==================== -->
+    <main id="section-reminders" class="p-4 flex-1 space-y-4">
+      <!-- ฟอร์มเพิ่มรายการใหม่ -->
+      <form id="reminderForm" class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 space-y-2.5">
+        <input
+          type="text"
+          id="taskTitle"
+          placeholder="ต้องทำอะไร? (เช่น อ่านหนังสือสอบ, ส่งงาน)"
+          required
+          class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <div class="flex gap-2">
+          <input
+            type="datetime-local"
+            id="taskDate"
+            class="flex-1 px-3 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            type="submit"
+            class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm"
+          >
+            <i class="fa-solid fa-plus"></i> เพิ่ม
+          </button>
+        </div>
+      </form>
+
+      <!-- รายการแจ้งเตือน -->
+      <div>
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h2 class="text-sm font-semibold text-gray-700">รายการของคุณ</h2>
+          <span id="taskCount" class="text-xs text-gray-400">กำลังโหลด...</span>
+        </div>
+        <div id="reminderList" class="space-y-2.5">
+          <!-- รายการจะถูกสร้างด้วย JS -->
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== SECTION 2: AI AGENT ==================== -->
+    <main id="section-ai" class="hidden flex-1 flex flex-col p-4 h-[calc(100vh-155px)]">
+      <!-- ปุ่มคำสั่งลัดให้ AI ช่วย -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
+        <button type="button" onclick="quickAsk('ช่วยดูรายการแจ้งเตือนของฉันหน่อยว่าควรทำอะไรก่อนหลัง')" class="shrink-0 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-full hover:bg-indigo-100">
+          ✨ จัดลำดับงานให้หน่อย
+        </button>
+        <button type="button" onclick="quickAsk('ช่วยวางแผนอ่านหนังสือและพักผ่อนสำหรับวันนี้ให้หน่อย')" class="shrink-0 text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-full hover:bg-amber-100">
+          📅 วางแผนวันนี้
+        </button>
+      </div>
+
+      <!-- กล่องข้อความแชต -->
+      <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-3 bg-gray-50 rounded-2xl border border-gray-200">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+            <i class="fa-solid fa-robot"></i>
+          </div>
+          <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm text-gray-700 max-w-[82%]">
+            สวัสดีครับ! ผมคือผู้ช่วย AI ของคุณ ถามคำถาม ให้ช่วยจัดตารางเวลา หรือให้ช่วยสรุปรายการ Reminder ของคุณได้เลยครับ 😊
+          </div>
+        </div>
+      </div>
+
+      <!-- ช่องพิมพ์ส่งข้อความถึง AI -->
+      <form id="chatForm" class="mt-3 flex gap-2">
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="พิมพ์ถาม AI Agent..."
+          required
+          class="flex-1 px-4 py-2.5 text-sm bg-gray-100 border border-gray-200 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500"
+        />
+        <button
+          type="submit"
+          id="sendBtn"
+          class="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
+        >
+          <i class="fa-solid fa-paper-plane text-xs"></i>
+        </button>
+      </form>
+    </main>
+
+    <!-- Bottom Navigation Bar (สลับหน้าแบบ SPA) -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around py-2.5 px-4 shadow-lg">
+      <button onclick="switchTab('reminders')" id="tab-reminders" class="flex flex-col items-center text-indigo-600 font-medium text-xs gap-1">
+        <i class="fa-solid fa-list-check text-lg"></i>
+        <span>รายการเตือน</span>
+      </button>
+      <button onclick="switchTab('ai')" id="tab-ai" class="flex flex-col items-center text-gray-400 font-medium text-xs gap-1">
+        <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+        <span>AI ผู้ช่วย</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== FIREBASE SDK & LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot,
+      doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
+
+    // ค่า Config ของโปรเจกต์ my-reminder-app-7ceac
+    // (หากส่งโค้ดให้เพื่อน ให้นำค่า firebaseConfig ของเพื่อนมาวางแทนตรงนี้)
+    const firebaseConfig = {
+      apiKey: "AIzaSyBK3hJ4uoY5q_uJUYP12lCCwwZLC0VVa9g",
+      authDomain: "my-reminder-app-7ceac.firebaseapp.com",
+      projectId: "my-reminder-app-7ceac",
+      storageBucket: "my-reminder-app-7ceac.firebasestorage.app",
+      messagingSenderId: "404589579327",
+      appId: "1:404589579327:web:4907c44d7194b58c8ebc8a",
+      measurementId: "G-7QCSL0S9S3"
+    };
+
+    // เริ่มต้นเชื่อมต่อ Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+    // ตั้งค่า AI Model (Gemini 2.5 Flash ฟรีเทียร์) และบทบาทของ Agent
+    const model = getGenerativeModel(ai, {
+      model: "gemini-2.5-flash",
+      systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Reminder ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย ช่วยแนะนำการจัดตารางเวลา ลำดับความสำคัญของงาน และให้กำลังใจผู้ใช้งาน"
+    });
+
+    let currentReminders = [];
+
+    // 1. ดึงข้อมูล Reminder แบบ Real-time จาก Firestore
+    const remindersCol = collection(db, "reminders");
+    const q = query(remindersCol, orderBy("createdAt", "desc"));
+
+    onSnapshot(q, (snapshot) => {
+      currentReminders = [];
+      const listEl = document.getElementById("reminderList");
+      listEl.innerHTML = "";
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        currentReminders.push({ id: docSnap.id, ...data });
+
+        const item = document.createElement("div");
+        item.className = `flex items-center justify-between p-3.5 rounded-2xl border transition ${
+          data.done ? "bg-gray-50 border-gray-100 opacity-60" : "bg-white border-gray-200 shadow-sm"
+        }`;
+
+        const formattedDate = data.dueDate
+          ? new Date(data.dueDate).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })
+          : "ไม่ระบุเวลา";
+
+        item.innerHTML = `
+          <div class="flex items-center gap-3 flex-1 min-w-0">
+            <button onclick="toggleDone('${docSnap.id}', ${!data.done})" class="text-lg ${data.done ? 'text-emerald-500' : 'text-gray-300 hover:text-indigo-500'}">
+              <i class="fa-solid ${data.done ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i>
+            </button>
+            <div class="truncate">
+              <p class="text-sm font-medium text-gray-800 truncate ${data.done ? 'line-through text-gray-400' : ''}">${escapeHtml(data.title)}</p>
+              <p class="text-[11px] text-gray-400"><i class="fa-regular fa-clock mr-1"></i>${formattedDate}</p>
+            </div>
+          </div>
+          <button onclick="removeTask('${docSnap.id}')" class="text-gray-300 hover:text-rose-500 p-1.5 ml-2">
+            <i class="fa-solid fa-trash-can text-sm"></i>
+          </button>
+        `;
+        listEl.appendChild(item);
+      });
+
+      document.getElementById("taskCount").textContent = `${currentReminders.length} รายการ`;
+      if (currentReminders.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-xs text-gray-400 py-8">ยังไม่มีรายการแจ้งเตือน ลองเพิ่มรายการแรกด้านบนเลย!</p>`;
+      }
+    }, (error) => {
+      console.error("Firestore Error:", error);
+      document.getElementById("taskCount").textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ";
+    });
+
+    // 2. เพิ่มรายการใหม่ลง Firestore
+    document.getElementById("reminderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById("taskTitle");
+      const dateInput = document.getElementById("taskDate");
+
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      titleInput.value = "";
+      try {
+        await addDoc(remindersCol, {
+          title: title,
+          dueDate: dateInput.value || "",
+          done: false,
+          createdAt: serverTimestamp()
+        });
+        dateInput.value = "";
+      } catch (err) {
+        alert("บันทึกไม่สำเร็จ: " + err.message);
+      }
+    });
+
+    // ฟังก์ชันติ๊กเสร็จ / ลบรายการ (ผูกกับ window เพื่อให้ปุ่ม HTML เรียกใช้ได้)
+    window.toggleDone = async (id, newState) => {
+      await updateDoc(doc(db, "reminders", id), { done: newState });
+    };
+
+    window.removeTask = async (id) => {
+      await deleteDoc(doc(db, "reminders", id));
+    };
+
+    // 3. ระบบแชตกับ AI Agent (แนบรายการ Reminder ปัจจุบันให้ AI รับรู้บริบทด้วย)
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatBox = document.getElementById("chatBox");
+    const sendBtn = document.getElementById("sendBtn");
+
+    async function askAI(userText) {
+      appendMessage("user", userText);
+      chatInput.value = "";
+      sendBtn.disabled = true;
+
+      const loadingId = appendMessage("ai", "กำลังคิดคำตอบ...");
+
+      // สรุปรายการที่มีอยู่ในฐานข้อมูลส่งเป็นบริบทให้ AI ช่วยแนะนำได้ตรงจุด
+      const taskContext = currentReminders.length > 0
+        ? currentReminders.map((t, i) => `${i + 1}. ${t.title} (${t.done ? "เสร็จแล้ว" : "ยังไม่เสร็จ"}, เวลา: ${t.dueDate || "ไม่ระบุ"})`).join("\n")
+        : "ยังไม่มีรายการในระบบ";
+
+      const fullPrompt = `รายการ Reminder ปัจจุบันของผู้ใช้:\n${taskContext}\n\nคำถาม/คำขอของผู้ใช้: ${userText}`;
+
+      try {
+        const result = await model.generateContent(fullPrompt);
+        const reply = result.response.text();
+        document.getElementById(loadingId).innerText = reply;
+      } catch (err) {
+        console.error("AI Error:", err);
+        document.getElementById(loadingId).innerText = "ขออภัย เรียกใช้งาน AI ไม่สำเร็จ: " + err.message;
+      } finally {
+        sendBtn.disabled = false;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (text) askAI(text);
+    });
+
+    window.quickAsk = (promptText) => {
+      askAI(promptText);
+    };
+
+    function appendMessage(sender, text) {
+      const id = "msg-" + Date.now();
+      const wrapper = document.createElement("div");
+      if (sender === "user") {
+        wrapper.className = "flex justify-end";
+        wrapper.innerHTML = `<div class="bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-none text-sm max-w-[82%] shadow-sm">${escapeHtml(text)}</div>`;
+      } else {
+        wrapper.className = "flex items-start gap-2.5";
+        wrapper.innerHTML = `
+          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+            <i class="fa-solid fa-robot"></i>
+          </div>
+          <div id="${id}" class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm text-gray-700 max-w-[82%] whitespace-pre-line">${escapeHtml(text)}</div>
+        `;
+      }
+      chatBox.appendChild(wrapper);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return id;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+  </script>
+
+  <!-- สคริปต์สลับหน้าจอ SPA -->
+  <script>
+    function switchTab(tab) {
+      const secRem = document.getElementById("section-reminders");
+      const secAi = document.getElementById("section-ai");
+      const tabRem = document.getElementById("tab-reminders");
+      const tabAi = document.getElementById("tab-ai");
+
+      if (tab === "reminders") {
+        secRem.classList.remove("hidden");
+        secAi.classList.add("hidden");
+        tabRem.classList.replace("text-gray-400", "text-indigo-600");
+        tabAi.classList.replace("text-indigo-600", "text-gray-400");
+      } else {
+        secRem.classList.add("hidden");
+        secAi.classList.remove("hidden");
+        tabAi.classList.replace("text-gray-400", "text-indigo-600");
+        tabRem.classList.replace("text-indigo-600", "text-gray-400");
+      }
+    }
+  </script>
+</body>
+</html>
