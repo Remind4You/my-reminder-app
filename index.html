@@ -201,6 +201,46 @@
     let currentReminders = [];
     const notifiedIds = new Set();
 
+    // ลงทะเบียน Service Worker แบบฝังในหน้าเว็บ (จำเป็นสำหรับแจ้งเตือนบนมือถือ Android)
+    let swRegistration = null;
+    if ("serviceWorker" in navigator) {
+      const swCode = `
+        self.addEventListener('install', () => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+        self.addEventListener('notificationclick', (e) => {
+          e.notification.close();
+          e.waitUntil(clients.openWindow('/my-reminder-app/'));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob))
+        .then((reg) => { swRegistration = reg; })
+        .catch((err) => console.log("SW Register:", err));
+    }
+
+    // ฟังก์ชันกลางสำหรับเด้งแจ้งเตือนที่ใช้ได้ทั้งคอมพิวเตอร์และมือถือ
+    async function triggerSystemNotification(title, body, tag = "reminder") {
+      const options = {
+        body: body,
+        tag: tag,
+        vibrate: [200, 100, 200],
+        requireInteraction: true
+      };
+
+      try {
+        if (swRegistration && swRegistration.showNotification) {
+          await swRegistration.showNotification(title, options);
+        } else if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.showNotification(title, options);
+        } else {
+          new Notification(title, options);
+        }
+      } catch (e) {
+        new Notification(title, options);
+      }
+    }
+
     // แปลง Date เป็นรูปแบบ YYYY-MM-DDTHH:MM (ตรงกับ datetime-local)
     function formatLocalDateTime(dateObj) {
       const year = dateObj.getFullYear();
@@ -248,7 +288,7 @@
       }
 
       if (Notification.permission === "denied") {
-        alert("การแจ้งเตือนถูกปิดไว้ในเบราว์เซอร์ กรุณาเข้าไปเปิดสิทธิ์ Notification ของเว็บนี้ในการตั้งค่าเบราว์เซอร์ครับ");
+        alert("การแจ้งเตือนถูกปิดไว้ในเบราว์เซอร์ กรุณาแตะไอคอนรูปกุญแจ/ตั้งค่าข้างแถบ URL ด้านบน แล้วเปิดสิทธิ์ Notifications ครับ");
         return;
       }
 
@@ -256,9 +296,10 @@
       updateNotifButtonUI();
 
       if (permission === "granted") {
-        new Notification("🔔 เปิดใช้งานการแจ้งเตือนแล้ว!", {
-          body: "ระบบจะเด้งแจ้งเตือนทันทีเมื่อถึงเวลาที่ตั้งไว้ครับ"
-        });
+        await triggerSystemNotification(
+          "🔔 เปิดใช้งานการแจ้งเตือนแล้ว!",
+          "ระบบพร้อมแจ้งเตือนบนมือถือและคอมพิวเตอร์ของคุณแล้วครับ"
+        );
       }
     };
 
@@ -278,10 +319,11 @@
           const normalizedTarget = targetTime.length >= 16 ? targetTime.slice(0, 16) : targetTime;
           if (normalizedTarget <= currentTimeStr) {
             notifiedIds.add(item.id);
-            new Notification("⏰ ถึงเวลาแจ้งเตือน: My Reminder", {
-              body: item.title || "ถึงเวลาทำรายการที่ตั้งไว้แล้ว!",
-              tag: item.id
-            });
+            triggerSystemNotification(
+              "⏰ ถึงเวลาแจ้งเตือน: My Reminder",
+              item.title || "ถึงเวลาทำรายการที่ตั้งไว้แล้ว!",
+              item.id
+            );
           }
         }
       });
