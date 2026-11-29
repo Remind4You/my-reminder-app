@@ -7,10 +7,12 @@
   <!-- Tailwind CSS & Font Awesome -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; }
-    /* ซ่อน Scrollbar เพื่อความสวยงามบนมือถือ */
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: radial-gradient(circle at top, #eef2ff 0%, #f3f4f6 55%, #e5e7eb 100%);
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -18,54 +20,93 @@
 <body class="flex justify-center min-h-screen">
 
   <!-- กรอบแอปจำลองขนาดมือถือ -->
-  <div class="w-full max-w-md bg-white shadow-xl min-h-screen flex flex-col relative pb-20">
+  <div class="w-full max-w-md bg-white/95 backdrop-blur shadow-2xl min-h-screen flex flex-col relative pb-20 border-x border-gray-100">
 
     <!-- Header -->
-    <header class="bg-indigo-600 text-white p-5 rounded-b-3xl shadow-md">
-      <div class="flex items-center justify-between">
+    <header class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 text-white p-5 rounded-b-3xl shadow-lg">
+      <div class="flex items-center justify-between gap-2">
         <div>
-          <h1 class="text-xl font-semibold flex items-center gap-2">
-            <i class="fa-solid fa-bell text-amber-300"></i> My Reminder
+          <h1 class="text-xl font-semibold flex items-center gap-2 tracking-tight">
+            <span class="w-8 h-8 rounded-xl bg-amber-300/20 border border-amber-200/30 flex items-center justify-center">
+              <i class="fa-solid fa-bell text-amber-300 text-sm"></i>
+            </span>
+            My Reminder
           </h1>
-          <p class="text-xs text-indigo-200 mt-0.5">Firebase + AI Agent (Free Plan)</p>
+          <div class="flex items-center gap-2 mt-1.5">
+            <span id="statusBadge" class="text-[11px] bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 px-2.5 py-0.5 rounded-full inline-flex items-center">
+              <i class="fa-solid fa-circle text-[7px] text-emerald-300 mr-1.5"></i>พร้อมใช้งาน
+            </span>
+            <span class="text-[11px] text-indigo-200">Gemini 3.5 Flash-Lite</span>
+          </div>
         </div>
-        <span id="statusBadge" class="text-[11px] bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 px-2.5 py-1 rounded-full">
-          <i class="fa-solid fa-circle text-[8px] text-emerald-400 mr-1"></i>พร้อมใช้งาน
-        </span>
+
+        <!-- ปุ่มเปิด/เช็กสถานะการแจ้งเตือน -->
+        <button
+          type="button"
+          id="enableNotifBtn"
+          onclick="requestNotifPermission()"
+          class="bg-amber-300 hover:bg-amber-400 active:scale-95 transition text-indigo-950 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5 shrink-0"
+        >
+          <i class="fa-solid fa-bell"></i>
+          <span>เปิดแจ้งเตือน</span>
+        </button>
+      </div>
+
+      <!-- แถบแจ้งเตือนเคล็ดลับสั้นๆ สำหรับ iPad/มือถือ -->
+      <div id="notifTipBar" class="mt-3 bg-white/10 border border-white/15 rounded-2xl px-3 py-2 text-[11px] text-indigo-100 flex items-center justify-between gap-2">
+        <span><i class="fa-solid fa-circle-info text-amber-300 mr-1"></i>กดปุ่ม <b>เปิดแจ้งเตือน</b> เพื่อให้เด้งเตือนเมื่อถึงเวลา</span>
+        <button type="button" onclick="document.getElementById('notifTipBar').classList.add('hidden')" class="text-indigo-200 hover:text-white px-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
     </header>
 
     <!-- ==================== SECTION 1: REMINDERS ==================== -->
     <main id="section-reminders" class="p-4 flex-1 space-y-4">
       <!-- ฟอร์มเพิ่มรายการใหม่ -->
-      <form id="reminderForm" class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 space-y-2.5">
+      <form id="reminderForm" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
         <input
           type="text"
           id="taskTitle"
           placeholder="ต้องทำอะไร? (เช่น อ่านหนังสือสอบ, ส่งงาน)"
           required
-          class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
         />
+
         <div class="flex gap-2">
           <input
             type="datetime-local"
             id="taskDate"
-            class="flex-1 px-3 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="flex-1 px-3 py-2 text-xs text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
           />
           <button
             type="submit"
-            class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm"
+            class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm shrink-0"
           >
             <i class="fa-solid fa-plus"></i> เพิ่ม
+          </button>
+        </div>
+
+        <!-- ปุ่มตั้งเวลาด่วนช่วยให้กรอกง่ายขึ้น -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+          <span class="text-[11px] text-slate-400 shrink-0 mr-0.5">ตั้งด่วน:</span>
+          <button type="button" onclick="setQuickTime(15)" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition">
+            +15 นาที
+          </button>
+          <button type="button" onclick="setQuickTime(60)" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition">
+            +1 ชม.
+          </button>
+          <button type="button" onclick="setTomorrowMorning()" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition">
+            พรุ่งนี้ 08:00
           </button>
         </div>
       </form>
 
       <!-- รายการแจ้งเตือน -->
       <div>
-        <div class="flex items-center justify-between mb-2 px-1">
-          <h2 class="text-sm font-semibold text-gray-700">รายการของคุณ</h2>
-          <span id="taskCount" class="text-xs text-gray-400">กำลังโหลด...</span>
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h2 class="text-sm font-semibold text-slate-700">รายการของคุณ</h2>
+          <span id="taskCount" class="text-xs font-medium bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-full">กำลังโหลด...</span>
         </div>
         <div id="reminderList" class="space-y-2.5">
           <!-- รายการจะถูกสร้างด้วย JS -->
@@ -74,24 +115,24 @@
     </main>
 
     <!-- ==================== SECTION 2: AI AGENT ==================== -->
-    <main id="section-ai" class="hidden flex-1 flex flex-col p-4 h-[calc(100vh-155px)]">
+    <main id="section-ai" class="hidden flex-1 flex flex-col p-4 h-[calc(100vh-170px)]">
       <!-- ปุ่มคำสั่งลัดให้ AI ช่วย -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
-        <button type="button" onclick="quickAsk('ช่วยดูรายการแจ้งเตือนของฉันหน่อยว่าควรทำอะไรก่อนหลัง')" class="shrink-0 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-full hover:bg-indigo-100">
+        <button type="button" onclick="quickAsk('ช่วยดูรายการแจ้งเตือนของฉันหน่อยว่าควรทำอะไรก่อนหลัง')" class="shrink-0 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-3 py-1.5 rounded-full hover:bg-indigo-100 transition">
           ✨ จัดลำดับงานให้หน่อย
         </button>
-        <button type="button" onclick="quickAsk('ช่วยวางแผนอ่านหนังสือและพักผ่อนสำหรับวันนี้ให้หน่อย')" class="shrink-0 text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-full hover:bg-amber-100">
+        <button type="button" onclick="quickAsk('ช่วยวางแผนอ่านหนังสือและพักผ่อนสำหรับวันนี้ให้หน่อย')" class="shrink-0 text-xs bg-amber-50 text-amber-700 border border-amber-200/80 px-3 py-1.5 rounded-full hover:bg-amber-100 transition">
           📅 วางแผนวันนี้
         </button>
       </div>
 
       <!-- กล่องข้อความแชต -->
-      <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-3 bg-gray-50 rounded-2xl border border-gray-200">
+      <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
         <div class="flex items-start gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
             <i class="fa-solid fa-robot"></i>
           </div>
-          <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm text-gray-700 max-w-[82%]">
+          <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-xs border border-slate-100 text-sm text-slate-700 max-w-[82%]">
             สวัสดีครับ! ผมคือผู้ช่วย AI ของคุณ ถามคำถาม ให้ช่วยจัดตารางเวลา หรือให้ช่วยสรุปรายการ Reminder ของคุณได้เลยครับ 😊
           </div>
         </div>
@@ -104,7 +145,7 @@
           id="chatInput"
           placeholder="พิมพ์ถาม AI Agent..."
           required
-          class="flex-1 px-4 py-2.5 text-sm bg-gray-100 border border-gray-200 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500"
+          class="flex-1 px-4 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500 transition"
         />
         <button
           type="submit"
@@ -117,12 +158,12 @@
     </main>
 
     <!-- Bottom Navigation Bar (สลับหน้าแบบ SPA) -->
-    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around py-2.5 px-4 shadow-lg">
-      <button onclick="switchTab('reminders')" id="tab-reminders" class="flex flex-col items-center text-indigo-600 font-medium text-xs gap-1">
+    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-200 flex justify-around py-2.5 px-4 shadow-lg">
+      <button type="button" onclick="switchTab('reminders')" id="tab-reminders" class="flex flex-col items-center text-indigo-600 font-medium text-xs gap-1 transition">
         <i class="fa-solid fa-list-check text-lg"></i>
         <span>รายการเตือน</span>
       </button>
-      <button onclick="switchTab('ai')" id="tab-ai" class="flex flex-col items-center text-gray-400 font-medium text-xs gap-1">
+      <button type="button" onclick="switchTab('ai')" id="tab-ai" class="flex flex-col items-center text-slate-400 hover:text-slate-600 font-medium text-xs gap-1 transition">
         <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
         <span>AI ผู้ช่วย</span>
       </button>
@@ -138,8 +179,6 @@
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
     import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 
-    // ค่า Config ของโปรเจกต์ my-reminder-app-7ceac
-    // (หากส่งโค้ดให้เพื่อน ให้นำค่า firebaseConfig ของเพื่อนมาวางแทนตรงนี้)
     const firebaseConfig = {
       apiKey: "AIzaSyBK3hJ4uoY5q_uJUYP12lCCwwZLC0VVa9g",
       authDomain: "my-reminder-app-7ceac.firebaseapp.com",
@@ -150,18 +189,103 @@
       measurementId: "G-7QCSL0S9S3"
     };
 
-    // เริ่มต้นเชื่อมต่อ Firebase
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const ai = getAI(app, { backend: new GoogleAIBackend() });
 
-    // ตั้งค่า AI Model (Gemini 2.5 Flash ฟรีเทียร์) และบทบาทของ Agent
     const model = getGenerativeModel(ai, {
       model: "gemini-3.5-flash-lite",
       systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Reminder ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย ช่วยแนะนำการจัดตารางเวลา ลำดับความสำคัญของงาน และให้กำลังใจผู้ใช้งาน"
     });
 
     let currentReminders = [];
+    const notifiedIds = new Set();
+
+    // แปลง Date เป็นรูปแบบ YYYY-MM-DDTHH:MM (ตรงกับ datetime-local)
+    function formatLocalDateTime(dateObj) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      const hours = String(dateObj.getHours()).padStart(2, "0");
+      const minutes = String(dateObj.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    // ปุ่มตั้งเวลาด่วน
+    window.setQuickTime = (addMinutes) => {
+      const d = new Date(Date.now() + addMinutes * 60000);
+      document.getElementById("taskDate").value = formatLocalDateTime(d);
+    };
+
+    window.setTomorrowMorning = () => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(8, 0, 0, 0);
+      document.getElementById("taskDate").value = formatLocalDateTime(d);
+    };
+
+    // อัปเดตหน้าตาปุ่มแจ้งเตือนตามสิทธิ์ปัจจุบัน
+    function updateNotifButtonUI() {
+      const btn = document.getElementById("enableNotifBtn");
+      const tipBar = document.getElementById("notifTipBar");
+      if (!btn || !("Notification" in window)) return;
+
+      if (Notification.permission === "granted") {
+        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>แจ้งเตือนเปิดอยู่</span>';
+        btn.className = "bg-emerald-300 text-emerald-950 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5 shrink-0";
+        if (tipBar) tipBar.classList.add("hidden");
+      } else if (Notification.permission === "denied") {
+        btn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> <span>ถูกบล็อก</span>';
+        btn.className = "bg-rose-200 text-rose-900 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5 shrink-0";
+      }
+    }
+
+    // ขอสิทธิ์แจ้งเตือนจากผู้ใช้
+    window.requestNotifPermission = async function () {
+      if (!("Notification" in window)) {
+        alert("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนโดยตรงครับ หากใช้ iPad/iPhone ให้กดปุ่มแชร์ > Add to Home Screen แล้วเปิดผ่านไอคอนบนหน้าจอโฮมครับ");
+        return;
+      }
+
+      if (Notification.permission === "denied") {
+        alert("การแจ้งเตือนถูกปิดไว้ในเบราว์เซอร์ กรุณาเข้าไปเปิดสิทธิ์ Notification ของเว็บนี้ในการตั้งค่าเบราว์เซอร์ครับ");
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      updateNotifButtonUI();
+
+      if (permission === "granted") {
+        new Notification("🔔 เปิดใช้งานการแจ้งเตือนแล้ว!", {
+          body: "ระบบจะเด้งแจ้งเตือนทันทีเมื่อถึงเวลาที่ตั้งไว้ครับ"
+        });
+      }
+    };
+
+    updateNotifButtonUI();
+
+    // ตรวจสอบเวลาทุกๆ 10 วินาที เพื่อยิงแจ้งเตือนเมื่อถึงเวลา
+    setInterval(() => {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      if (!Array.isArray(currentReminders) || currentReminders.length === 0) return;
+
+      const currentTimeStr = formatLocalDateTime(new Date());
+
+      currentReminders.forEach((item) => {
+        const targetTime = item.dueDate || item.datetime || item.time;
+        if (targetTime && !item.done && !notifiedIds.has(item.id)) {
+          // รองรับทั้งรูปแบบ YYYY-MM-DDTHH:MM และ ISO string
+          const normalizedTarget = targetTime.length >= 16 ? targetTime.slice(0, 16) : targetTime;
+          if (normalizedTarget <= currentTimeStr) {
+            notifiedIds.add(item.id);
+            new Notification("⏰ ถึงเวลาแจ้งเตือน: My Reminder", {
+              body: item.title || "ถึงเวลาทำรายการที่ตั้งไว้แล้ว!",
+              tag: item.id
+            });
+          }
+        }
+      });
+    }, 10000);
 
     // 1. ดึงข้อมูล Reminder แบบ Real-time จาก Firestore
     const remindersCol = collection(db, "reminders");
@@ -178,7 +302,7 @@
 
         const item = document.createElement("div");
         item.className = `flex items-center justify-between p-3.5 rounded-2xl border transition ${
-          data.done ? "bg-gray-50 border-gray-100 opacity-60" : "bg-white border-gray-200 shadow-sm"
+          data.done ? "bg-slate-50 border-slate-100 opacity-60" : "bg-white border-slate-200/90 shadow-xs"
         }`;
 
         const formattedDate = data.dueDate
@@ -187,31 +311,33 @@
 
         item.innerHTML = `
           <div class="flex items-center gap-3 flex-1 min-w-0">
-            <button onclick="toggleDone('${docSnap.id}', ${!data.done})" class="text-lg ${data.done ? 'text-emerald-500' : 'text-gray-300 hover:text-indigo-500'}">
+            <button type="button" onclick="toggleDone('${docSnap.id}', ${!data.done})" class="text-lg ${data.done ? 'text-emerald-500' : 'text-slate-300 hover:text-indigo-500'} transition">
               <i class="fa-solid ${data.done ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i>
             </button>
             <div class="truncate">
-              <p class="text-sm font-medium text-gray-800 truncate ${data.done ? 'line-through text-gray-400' : ''}">${escapeHtml(data.title)}</p>
-              <p class="text-[11px] text-gray-400"><i class="fa-regular fa-clock mr-1"></i>${formattedDate}</p>
+              <p class="text-sm font-medium text-slate-800 truncate ${data.done ? 'line-through text-slate-400' : ''}">${escapeHtml(data.title)}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${formattedDate}</p>
             </div>
           </div>
-          <button onclick="removeTask('${docSnap.id}')" class="text-gray-300 hover:text-rose-500 p-1.5 ml-2">
+          <button type="button" onclick="removeTask('${docSnap.id}')" class="text-slate-300 hover:text-rose-500 p-1.5 ml-2 transition">
             <i class="fa-solid fa-trash-can text-sm"></i>
           </button>
         `;
         listEl.appendChild(item);
       });
 
-      document.getElementById("taskCount").textContent = `${currentReminders.length} รายการ`;
+      const pendingCount = currentReminders.filter(r => !r.done).length;
+      document.getElementById("taskCount").textContent = `${pendingCount} ค้างอยู่ / ${currentReminders.length} ทั้งหมด`;
+
       if (currentReminders.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-xs text-gray-400 py-8">ยังไม่มีรายการแจ้งเตือน ลองเพิ่มรายการแรกด้านบนเลย!</p>`;
+        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">ยังไม่มีรายการแจ้งเตือน ลองเพิ่มรายการแรกด้านบนเลย!</p>`;
       }
     }, (error) => {
       console.error("Firestore Error:", error);
       document.getElementById("taskCount").textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ";
     });
 
-    // 2. เพิ่มรายการใหม่ลง Firestore
+    // 2. เพิ่มรายการใหม่ลง Firestore + ขอสิทธิ์แจ้งเตือนอัตโนมัติหากยังไม่เคยขอ
     document.getElementById("reminderForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const titleInput = document.getElementById("taskTitle");
@@ -219,6 +345,10 @@
 
       const title = titleInput.value.trim();
       if (!title) return;
+
+      if ("Notification" in window && Notification.permission === "default") {
+        await window.requestNotifPermission();
+      }
 
       titleInput.value = "";
       try {
@@ -234,7 +364,6 @@
       }
     });
 
-    // ฟังก์ชันติ๊กเสร็จ / ลบรายการ (ผูกกับ window เพื่อให้ปุ่ม HTML เรียกใช้ได้)
     window.toggleDone = async (id, newState) => {
       await updateDoc(doc(db, "reminders", id), { done: newState });
     };
@@ -243,7 +372,7 @@
       await deleteDoc(doc(db, "reminders", id));
     };
 
-    // 3. ระบบแชตกับ AI Agent (แนบรายการ Reminder ปัจจุบันให้ AI รับรู้บริบทด้วย)
+    // 3. ระบบแชตกับ AI Agent
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
     const chatBox = document.getElementById("chatBox");
@@ -256,7 +385,6 @@
 
       const loadingId = appendMessage("ai", "กำลังคิดคำตอบ...");
 
-      // สรุปรายการที่มีอยู่ในฐานข้อมูลส่งเป็นบริบทให้ AI ช่วยแนะนำได้ตรงจุด
       const taskContext = currentReminders.length > 0
         ? currentReminders.map((t, i) => `${i + 1}. ${t.title} (${t.done ? "เสร็จแล้ว" : "ยังไม่เสร็จ"}, เวลา: ${t.dueDate || "ไม่ระบุ"})`).join("\n")
         : "ยังไม่มีรายการในระบบ";
@@ -291,14 +419,14 @@
       const wrapper = document.createElement("div");
       if (sender === "user") {
         wrapper.className = "flex justify-end";
-        wrapper.innerHTML = `<div class="bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-none text-sm max-w-[82%] shadow-sm">${escapeHtml(text)}</div>`;
+        wrapper.innerHTML = `<div class="bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-none text-sm max-w-[82%] shadow-xs">${escapeHtml(text)}</div>`;
       } else {
         wrapper.className = "flex items-start gap-2.5";
         wrapper.innerHTML = `
-          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
             <i class="fa-solid fa-robot"></i>
           </div>
-          <div id="${id}" class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm text-gray-700 max-w-[82%] whitespace-pre-line">${escapeHtml(text)}</div>
+          <div id="${id}" class="bg-white p-3 rounded-2xl rounded-tl-none shadow-xs border border-slate-100 text-sm text-slate-700 max-w-[82%] whitespace-pre-line">${escapeHtml(text)}</div>
         `;
       }
       chatBox.appendChild(wrapper);
@@ -322,13 +450,13 @@
       if (tab === "reminders") {
         secRem.classList.remove("hidden");
         secAi.classList.add("hidden");
-        tabRem.classList.replace("text-gray-400", "text-indigo-600");
-        tabAi.classList.replace("text-indigo-600", "text-gray-400");
+        tabRem.classList.replace("text-slate-400", "text-indigo-600");
+        tabAi.classList.replace("text-indigo-600", "text-slate-400");
       } else {
         secRem.classList.add("hidden");
         secAi.classList.remove("hidden");
-        tabAi.classList.replace("text-gray-400", "text-indigo-600");
-        tabRem.classList.replace("text-indigo-600", "text-gray-400");
+        tabAi.classList.replace("text-slate-400", "text-indigo-600");
+        tabRem.classList.replace("text-indigo-600", "text-slate-400");
       }
     }
   </script>
