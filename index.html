@@ -198,10 +198,12 @@
       systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Reminder ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย ช่วยแนะนำการจัดตารางเวลา ลำดับความสำคัญของงาน และให้กำลังใจผู้ใช้งาน"
     });
 
+    const NTFY_TOPIC = "my-reminder-pornpipat-9842";
+
     let currentReminders = [];
     const notifiedIds = new Set();
 
-    // ลงทะเบียน Service Worker แบบฝังในหน้าเว็บ (จำเป็นสำหรับแจ้งเตือนบนมือถือ Android)
+    // ลงทะเบียน Service Worker แบบฝังในหน้าเว็บ
     let swRegistration = null;
     if ("serviceWorker" in navigator) {
       const swCode = `
@@ -218,8 +220,30 @@
         .catch((err) => console.log("SW Register:", err));
     }
 
-    // ฟังก์ชันกลางสำหรับเด้งแจ้งเตือนที่ใช้ได้ทั้งคอมพิวเตอร์และมือถือ
-    async function triggerSystemNotification(title, body, tag = "reminder") {
+    // ส่งแจ้งเตือนเข้าแอป ntfy บนมือถือผ่าน Topic ที่ตั้งไว้
+    async function sendNtfyNotification(titleText, bodyText) {
+      if (!NTFY_TOPIC) return;
+      try {
+        await fetch(`https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`, {
+          method: "POST",
+          body: `${titleText}: ${bodyText}`,
+          headers: {
+            "Title": "My Reminder",
+            "Priority": "high",
+            "Tags": "alarm_clock"
+          }
+        });
+      } catch (err) {
+        console.log("ntfy send error:", err);
+      }
+    }
+
+    // ฟังก์ชันกลางสำหรับเด้งแจ้งเตือนบนหน้าเว็บและส่งต่อเข้า ntfy
+    async function triggerSystemNotification(title, body, tag = "reminder", sendToNtfy = true) {
+      if (sendToNtfy) {
+        await sendNtfyNotification(title, body);
+      }
+
       const options = {
         body: body,
         tag: tag,
@@ -227,17 +251,26 @@
         requireInteraction: true
       };
 
+      let shownViaSW = false;
       try {
         if (swRegistration && swRegistration.showNotification) {
           await swRegistration.showNotification(title, options);
+          shownViaSW = true;
         } else if ("serviceWorker" in navigator) {
           const reg = await navigator.serviceWorker.ready;
           await reg.showNotification(title, options);
-        } else {
-          new Notification(title, options);
+          shownViaSW = true;
         }
       } catch (e) {
-        new Notification(title, options);
+        shownViaSW = false;
+      }
+
+      if (!shownViaSW) {
+        try {
+          new Notification(title, options);
+        } catch (err) {
+          console.log("Notification fallback error:", err);
+        }
       }
     }
 
@@ -280,15 +313,17 @@
       }
     }
 
-    // ขอสิทธิ์แจ้งเตือนจากผู้ใช้
+    // ขอสิทธิ์แจ้งเตือนจากผู้ใช้และส่งข้อความทดสอบเข้า ntfy
     window.requestNotifPermission = async function () {
+      await sendNtfyNotification("Test Alert", "ntfy connected to My Reminder");
+
       if (!("Notification" in window)) {
-        alert("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนโดยตรงครับ หากใช้ iPad/iPhone ให้กดปุ่มแชร์ > Add to Home Screen แล้วเปิดผ่านไอคอนบนหน้าจอโฮมครับ");
+        alert("ส่งข้อความทดสอบไปที่แอป ntfy แล้วครับ หากใช้ iPad/iPhone ให้กดปุ่มแชร์ > Add to Home Screen แล้วเปิดผ่านไอคอนบนหน้าจอโฮมครับ");
         return;
       }
 
       if (Notification.permission === "denied") {
-        alert("การแจ้งเตือนถูกปิดไว้ในเบราว์เซอร์ กรุณาแตะไอคอนรูปกุญแจ/ตั้งค่าข้างแถบ URL ด้านบน แล้วเปิดสิทธิ์ Notifications ครับ");
+        alert("การแจ้งเตือนในเบราว์เซอร์ถูกปิดไว้ แต่ระบบส่งข้อความเข้าแอป ntfy ให้แล้วครับ");
         return;
       }
 
@@ -297,8 +332,10 @@
 
       if (permission === "granted") {
         await triggerSystemNotification(
-          "🔔 เปิดใช้งานการแจ้งเตือนแล้ว!",
-          "ระบบพร้อมแจ้งเตือนบนมือถือและคอมพิวเตอร์ของคุณแล้วครับ"
+          "My Reminder Ready",
+          "Notification system is active",
+          "setup-test",
+          false
         );
       }
     };
@@ -307,7 +344,6 @@
 
     // ตรวจสอบเวลาทุกๆ 10 วินาที เพื่อยิงแจ้งเตือนเมื่อถึงเวลา
     setInterval(() => {
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
       if (!Array.isArray(currentReminders) || currentReminders.length === 0) return;
 
       const currentTimeStr = formatLocalDateTime(new Date());
@@ -315,15 +351,20 @@
       currentReminders.forEach((item) => {
         const targetTime = item.dueDate || item.datetime || item.time;
         if (targetTime && !item.done && !notifiedIds.has(item.id)) {
-          // รองรับทั้งรูปแบบ YYYY-MM-DDTHH:MM และ ISO string
           const normalizedTarget = targetTime.length >= 16 ? targetTime.slice(0, 16) : targetTime;
           if (normalizedTarget <= currentTimeStr) {
             notifiedIds.add(item.id);
-            triggerSystemNotification(
-              "⏰ ถึงเวลาแจ้งเตือน: My Reminder",
-              item.title || "ถึงเวลาทำรายการที่ตั้งไว้แล้ว!",
-              item.id
-            );
+            const reminderTitle = item.title || "Reminder due";
+            sendNtfyNotification("Reminder Due", reminderTitle);
+
+            if ("Notification" in window && Notification.permission === "granted") {
+              triggerSystemNotification(
+                "My Reminder",
+                reminderTitle,
+                item.id,
+                false
+              );
+            }
           }
         }
       });
