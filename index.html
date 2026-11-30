@@ -180,11 +180,17 @@
     <main id="section-ai" class="hidden flex-1 flex flex-col p-4 h-[calc(100vh-175px)]">
       <!-- ปุ่มคำสั่งลัดให้ AI ช่วย -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
+        <button type="button" onclick="quickAsk('ช่วยเพิ่มงานใหม่ให้หน่อย พิมพ์ชื่อและเวลาส่งให้เลย เช่น เพิ่มงาน ส่งการบ้าน พรุ่งนี้ 18:00')" class="shrink-0 text-xs bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3 py-1.5 rounded-full hover:bg-emerald-100 transition">
+          ➕ สั่งเพิ่มงานด่วน
+        </button>
         <button type="button" onclick="quickAsk('ช่วยดูรายการแจ้งเตือนของฉันหน่อยว่าควรทำอะไรก่อนหลัง')" class="shrink-0 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-3 py-1.5 rounded-full hover:bg-indigo-100 transition">
           ✨ จัดลำดับงานให้หน่อย
         </button>
         <button type="button" onclick="quickAsk('ช่วยวางแผนอ่านหนังสือและพักผ่อนสำหรับวันนี้ให้หน่อย')" class="shrink-0 text-xs bg-amber-50 text-amber-700 border border-amber-200/80 px-3 py-1.5 rounded-full hover:bg-amber-100 transition">
           📅 วางแผนวันนี้
+        </button>
+        <button type="button" onclick="quickAsk('สรุปงานที่เลย deadline มาแล้ว และงานใกล้ถึงกำหนด 1-3 วันให้หน่อย')" class="shrink-0 text-xs bg-rose-50 text-rose-700 border border-rose-200/80 px-3 py-1.5 rounded-full hover:bg-rose-100 transition">
+          🚨 เช็กงานเร่งด่วน
         </button>
       </div>
 
@@ -195,7 +201,7 @@
             <i class="fa-solid fa-robot"></i>
           </div>
           <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-xs border border-slate-100 text-sm text-slate-700 max-w-[82%]">
-            สวัสดีครับ! ผมคือผู้ช่วย AI ของคุณ ถามคำถาม ให้ช่วยจัดตารางเวลา หรือให้ช่วยสรุปรายการ Reminder ส่วนตัวของคุณได้เลยครับ 😊
+            สวัสดีครับ! ผมคือผู้ช่วย AI ของคุณ สั่งให้ผม<b>เพิ่มรายการ Reminder</b> จัดตารางเวลา หรือสรุปงานค้างให้ได้เลยครับ 😊
           </div>
         </div>
       </div>
@@ -205,7 +211,7 @@
         <input
           type="text"
           id="chatInput"
-          placeholder="พิมพ์ถาม AI Agent..."
+          placeholder="เช่น เพิ่มงาน ติวเคมี 1/12/69 เที่ยงตรง..."
           required
           class="flex-1 px-4 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500 transition"
         />
@@ -239,7 +245,7 @@
       getFirestore, collection, addDoc, onSnapshot,
       doc, updateDoc, deleteDoc, query, where, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBK3hJ4uoY5q_uJUYP12lCCwwZLC0VVa9g",
@@ -255,9 +261,31 @@
     const db = getFirestore(app);
     const ai = getAI(app, { backend: new GoogleAIBackend() });
 
+    // เครื่องมือให้ AI เรียกเพิ่มรายการลง Firestore ได้จริง
+    const addReminderTool = {
+      functionDeclarations: [
+        {
+          name: "add_reminder",
+          description: "Add a new reminder task to the current user's Firestore database.",
+          parameters: Schema.object({
+            properties: {
+              title: Schema.string({
+                description: "The title or name of the reminder task in Thai or English."
+              }),
+              dueDate: Schema.string({
+                description: "Optional due date and time in local ISO format YYYY-MM-DDTHH:MM (e.g., 2026-12-01T12:00). Leave empty string if no specific time is given."
+              })
+            },
+            required: ["title"]
+          })
+        }
+      ]
+    };
+
     const model = getGenerativeModel(ai, {
       model: "gemini-3.5-flash-lite",
-      systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Reminder ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย ช่วยแนะนำการจัดตารางเวลา ลำดับความสำคัญของงาน และให้กำลังใจผู้ใช้งาน"
+      tools: [addReminderTool],
+      systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Reminder ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย เมื่อผู้ใช้ขอให้เพิ่มงานหรือเตือนความจำ ให้เรียกใช้ฟังก์ชัน add_reminder เสมอ และแปลงปี พ.ศ. (เช่น 69 หรือ 2569) เป็นปี ค.ศ. (2026) ให้ถูกต้องตามรูปแบบ YYYY-MM-DDTHH:MM เที่ยงตรงคือ 12:00 เที่ยงคืนคือ 00:00 หากระบุแค่วันที่โดยไม่ระบุเวลาให้เว้น dueDate เป็นค่าว่าง '' แล้วจึงแจ้งผลให้ผู้ใช้ทราบ"
     });
 
     let activeUserId = localStorage.getItem("reminder_user_id") || "";
@@ -428,7 +456,6 @@
 
     updateNotifButtonUI();
 
-    // สร้าง HTML การ์ดของรายการแต่ละชิ้น
     function renderReminderCard(data, badgeInfo) {
       const item = document.createElement("div");
       item.className = `flex items-center justify-between p-3.5 rounded-2xl border transition ${
@@ -459,7 +486,6 @@
       return item;
     }
 
-    // วาดรายการใหม่แยกเป็น 3 หมวดหมู่หลัก + หมวดเสร็จแล้ว
     function renderCategorizedReminders() {
       const listEl = document.getElementById("reminderList");
       listEl.innerHTML = "";
@@ -538,7 +564,6 @@
       });
     }
 
-    // ตรวจสอบเวลาทุกๆ 10 วินาที เพื่อยิงแจ้งเตือนเมื่อถึงเวลาและอัปเดตหมวดหมู่ตามเวลาจริง
     setInterval(() => {
       if (currentReminders.length > 0) {
         renderCategorizedReminders();
@@ -571,7 +596,6 @@
       });
     }, 10000);
 
-    // ควบคุม Modal ตั้งค่าผู้ใช้
     window.openUserModal = () => {
       document.getElementById("inputUserId").value = activeUserId;
       document.getElementById("inputNtfyTopic").value = activeNtfyTopic;
@@ -602,7 +626,6 @@
       startListeningForUser(activeUserId);
     });
 
-    // 1. ดึงข้อมูล Reminder เฉพาะของ activeUserId จาก Firestore
     const remindersCol = collection(db, "reminders");
 
     function startListeningForUser(userId) {
@@ -644,7 +667,39 @@
       openUserModal();
     }
 
-    // 2. เพิ่มรายการใหม่ลง Firestore พร้อมแนบ userId ของผู้ใช้ปัจจุบัน
+    // ฟังก์ชันกลางสำหรับบันทึกรายการใหม่ลง Firestore
+    async function createReminderInFirestore(title, dueDateStr = "") {
+      if (!activeUserId) {
+        openUserModal();
+        throw new Error("ยังไม่ได้ตั้งรหัสผู้ใช้");
+      }
+
+      const cleanTitle = String(title || "").trim();
+      if (!cleanTitle) {
+        throw new Error("กรุณาระบุชื่อรายการ");
+      }
+
+      // แปลงรูปแบบวันที่หากมาเป็น YYYY/MM/DD หรือมีวินาที ให้เป็น YYYY-MM-DDTHH:MM
+      let cleanDueDate = String(dueDateStr || "").trim();
+      if (cleanDueDate) {
+        cleanDueDate = cleanDueDate.replace(/\//g, "-").replace(" ", "T");
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(cleanDueDate)) {
+          cleanDueDate = cleanDueDate.slice(0, 16);
+        }
+      }
+
+      const docRef = await addDoc(remindersCol, {
+        userId: activeUserId,
+        title: cleanTitle,
+        dueDate: cleanDueDate,
+        done: false,
+        createdAt: serverTimestamp()
+      });
+
+      return { id: docRef.id, title: cleanTitle, dueDate: cleanDueDate };
+    }
+
+    // 2. เพิ่มรายการใหม่จากฟอร์ม
     document.getElementById("reminderForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!activeUserId) {
@@ -664,13 +719,7 @@
 
       titleInput.value = "";
       try {
-        await addDoc(remindersCol, {
-          userId: activeUserId,
-          title: title,
-          dueDate: dateInput.value || "",
-          done: false,
-          createdAt: serverTimestamp()
-        });
+        await createReminderInFirestore(title, dateInput.value || "");
         dateInput.value = "";
       } catch (err) {
         alert("บันทึกไม่สำเร็จ: " + err.message);
@@ -685,7 +734,7 @@
       await deleteDoc(doc(db, "reminders", id));
     };
 
-    // 3. ระบบแชตกับ AI Agent (แนบข้อมูลหมวดหมู่ให้ AI ด้วย)
+    // 3. ระบบแชตกับ AI Agent (รองรับการสั่งเพิ่มงานเข้า Firestore จริง)
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
     const chatBox = document.getElementById("chatBox");
@@ -696,8 +745,9 @@
       chatInput.value = "";
       sendBtn.disabled = true;
 
-      const loadingId = appendMessage("ai", "กำลังคิดคำตอบ...");
+      const loadingId = appendMessage("ai", "กำลังดำเนินการ...");
 
+      const nowLocal = formatLocalDateTime(new Date());
       const nowMs = Date.now();
       const taskContext = currentReminders.length > 0
         ? currentReminders.map((t, i) => {
@@ -706,12 +756,56 @@
           }).join("\n")
         : "ยังไม่มีรายการในระบบ";
 
-      const fullPrompt = `ผู้ใช้ปัจจุบัน: ${activeUserId}\nรายการ Reminder ของผู้ใช้คนนี้:\n${taskContext}\n\nคำถาม/คำขอของผู้ใช้: ${userText}`;
+      const fullPrompt = `เวลาปัจจุบันในเครื่อง (ค.ศ.): ${nowLocal}\nผู้ใช้ปัจจุบัน: ${activeUserId}\nรายการ Reminder ของผู้ใช้คนนี้:\n${taskContext}\n\nคำถาม/คำขอของผู้ใช้: ${userText}`;
 
       try {
         const result = await model.generateContent(fullPrompt);
-        const reply = result.response.text();
-        document.getElementById(loadingId).innerText = reply;
+        const calls = result.response.functionCalls();
+
+        if (calls && calls.length > 0) {
+          const toolResponses = [];
+
+          for (const call of calls) {
+            if (call.name === "add_reminder") {
+              const args = call.args || {};
+              try {
+                const saved = await createReminderInFirestore(args.title, args.dueDate || "");
+                toolResponses.push({
+                  functionResponse: {
+                    name: "add_reminder",
+                    response: {
+                      success: true,
+                      id: saved.id,
+                      title: saved.title,
+                      dueDate: saved.dueDate || "ไม่ระบุเวลา"
+                    }
+                  }
+                });
+              } catch (saveErr) {
+                toolResponses.push({
+                  functionResponse: {
+                    name: "add_reminder",
+                    response: {
+                      success: false,
+                      error: saveErr.message
+                    }
+                  }
+                });
+              }
+            }
+          }
+
+          // ส่งผลลัพธ์การบันทึกลง Firestore กลับให้ AI สรุปคำตอบสวยๆ อีกครั้ง
+          const followUp = await model.generateContent([
+            { text: fullPrompt },
+            { role: "model", parts: calls.map((c) => ({ functionCall: c })) },
+            { role: "user", parts: toolResponses }
+          ]);
+
+          document.getElementById(loadingId).innerText = followUp.response.text();
+        } else {
+          document.getElementById(loadingId).innerText = result.response.text();
+        }
       } catch (err) {
         console.error("AI Error:", err);
         document.getElementById(loadingId).innerText = "ขออภัย เรียกใช้งาน AI ไม่สำเร็จ: " + err.message;
@@ -732,7 +826,7 @@
     };
 
     function appendMessage(sender, text) {
-      const id = "msg-" + Date.now();
+      const id = "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
       const wrapper = document.createElement("div");
       if (sender === "user") {
         wrapper.className = "flex justify-end";
