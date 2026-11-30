@@ -261,7 +261,6 @@
     const db = getFirestore(app);
     const ai = getAI(app, { backend: new GoogleAIBackend() });
 
-    // เครื่องมือให้ AI เรียกเพิ่มรายการลง Firestore ได้จริง
     const addReminderTool = {
       functionDeclarations: [
         {
@@ -295,7 +294,6 @@
     let currentReminders = [];
     const notifiedIds = new Set();
 
-    // จำแนกหมวดหมู่ของแต่ละรายการตามเวลาที่เหลือเทียบกับปัจจุบัน
     function classifyReminder(item, nowMs = Date.now()) {
       if (item.done) {
         return { key: "done", label: "เสร็จแล้ว", badgeText: "เสร็จแล้ว", badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200" };
@@ -325,7 +323,6 @@
       return { key: "week", label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์", badgeText: "ล่วงหน้า (~1 สัปดาห์)", badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200" };
     }
 
-    // ลงทะเบียน Service Worker แบบฝังในหน้าเว็บ
     let swRegistration = null;
     if ("serviceWorker" in navigator) {
       const swCode = `
@@ -667,7 +664,6 @@
       openUserModal();
     }
 
-    // ฟังก์ชันกลางสำหรับบันทึกรายการใหม่ลง Firestore
     async function createReminderInFirestore(title, dueDateStr = "") {
       if (!activeUserId) {
         openUserModal();
@@ -679,7 +675,6 @@
         throw new Error("กรุณาระบุชื่อรายการ");
       }
 
-      // แปลงรูปแบบวันที่หากมาเป็น YYYY/MM/DD หรือมีวินาที ให้เป็น YYYY-MM-DDTHH:MM
       let cleanDueDate = String(dueDateStr || "").trim();
       if (cleanDueDate) {
         cleanDueDate = cleanDueDate.replace(/\//g, "-").replace(" ", "T");
@@ -699,7 +694,6 @@
       return { id: docRef.id, title: cleanTitle, dueDate: cleanDueDate };
     }
 
-    // 2. เพิ่มรายการใหม่จากฟอร์ม
     document.getElementById("reminderForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!activeUserId) {
@@ -734,7 +728,6 @@
       await deleteDoc(doc(db, "reminders", id));
     };
 
-    // 3. ระบบแชตกับ AI Agent (รองรับการสั่งเพิ่มงานเข้า Firestore จริง)
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
     const chatBox = document.getElementById("chatBox");
@@ -764,12 +757,14 @@
 
         if (calls && calls.length > 0) {
           const toolResponses = [];
+          const addedSummary = [];
 
           for (const call of calls) {
             if (call.name === "add_reminder") {
               const args = call.args || {};
               try {
                 const saved = await createReminderInFirestore(args.title, args.dueDate || "");
+                addedSummary.push(`"${saved.title}" (${saved.dueDate || "ไม่ระบุเวลา"})`);
                 toolResponses.push({
                   functionResponse: {
                     name: "add_reminder",
@@ -795,14 +790,18 @@
             }
           }
 
-          // ส่งผลลัพธ์การบันทึกลง Firestore กลับให้ AI สรุปคำตอบสวยๆ อีกครั้ง
-          const followUp = await model.generateContent([
-            { text: fullPrompt },
-            { role: "model", parts: calls.map((c) => ({ functionCall: c })) },
-            { role: "user", parts: toolResponses }
-          ]);
-
-          document.getElementById(loadingId).innerText = followUp.response.text();
+          try {
+            const followUp = await model.generateContent({
+              contents: [
+                { role: "user", parts: [{ text: fullPrompt }] },
+                { role: "model", parts: calls.map((c) => ({ functionCall: c })) },
+                { role: "user", parts: toolResponses }
+              ]
+            });
+            document.getElementById(loadingId).innerText = followUp.response.text();
+          } catch (followUpErr) {
+            document.getElementById(loadingId).innerText = `✅ เพิ่มรายการ ${addedSummary.join(", ")} ลงในตารางเรียบร้อยแล้วครับ!`;
+          }
         } else {
           document.getElementById(loadingId).innerText = result.response.text();
         }
