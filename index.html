@@ -1,72 +1,101 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>My Reminder & AI Agent</title>
+  <title>Deadline Zero — Re:ZERO & AI Agent</title>
   <!-- Tailwind CSS & Font Awesome -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     body {
       font-family: 'Prompt', sans-serif;
-      background: radial-gradient(circle at top, #eef2ff 0%, #f3f4f6 55%, #e5e7eb 100%);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="flex justify-center min-h-screen">
+<body class="flex justify-center min-h-screen bg-gradient-to-b from-purple-100 via-violet-50 to-slate-100 dark:from-[#090510] dark:via-[#110822] dark:to-[#07040d] text-slate-800 dark:text-purple-100 transition-colors duration-200">
 
   <!-- กรอบแอปจำลองขนาดมือถือ -->
-  <div class="w-full max-w-md bg-white/95 backdrop-blur shadow-2xl min-h-screen flex flex-col relative pb-20 border-x border-gray-100">
+  <div id="appFrame" class="w-full max-w-md bg-white/95 dark:bg-[#130a24]/95 backdrop-blur shadow-2xl dark:shadow-purple-950/60 min-h-screen flex flex-col relative pb-20 border-x border-purple-200/80 dark:border-purple-800/40 transition-colors duration-200">
 
-    <!-- Header -->
-    <header class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 text-white p-5 rounded-b-3xl shadow-lg">
+    <!-- แบนเนอร์โลโก้ด้านบนสุด -->
+    <div class="bg-white dark:bg-[#190d30] border-b border-purple-100 dark:border-purple-800/50 px-4 py-2.5 flex items-center justify-center transition-colors">
+      <img
+        src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Re_Zero_logo.svg/1200px-Re_Zero_logo.svg.png"
+        alt="Re:ZERO -Starting Life in Another World-"
+        class="h-11 w-auto object-contain dark:invert dark:brightness-110 select-none"
+        onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
+      />
+      <span id="logoFallback" class="hidden text-sm font-bold tracking-wider text-purple-800 dark:text-purple-200">
+        Re:ZERO — DEADLINE ZERO
+      </span>
+    </div>
+
+    <!-- Header ธีมม่วงเข้ม -->
+    <header class="bg-gradient-to-br from-purple-700 via-fuchsia-800 to-indigo-950 dark:from-[#240b4c] dark:via-[#190736] dark:to-[#0b0418] text-white p-5 rounded-b-3xl shadow-lg border-b border-purple-400/20 dark:border-purple-500/20">
       <div class="flex items-center justify-between gap-2">
         <div>
           <h1 class="text-xl font-semibold flex items-center gap-2 tracking-tight">
-            <span class="w-8 h-8 rounded-xl bg-amber-300/20 border border-amber-200/30 flex items-center justify-center">
-              <i class="fa-solid fa-bell text-amber-300 text-sm"></i>
+            <span class="w-8 h-8 rounded-xl bg-fuchsia-400/20 border border-fuchsia-300/30 flex items-center justify-center">
+              <i class="fa-solid fa-moon text-fuchsia-200 text-sm"></i>
             </span>
-            My Reminder
+            Deadline Zero
           </h1>
-          <div class="flex items-center gap-2 mt-1.5">
-            <span id="statusBadge" class="text-[11px] bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 px-2.5 py-0.5 rounded-full inline-flex items-center">
-              <i class="fa-solid fa-circle text-[7px] text-emerald-300 mr-1.5"></i>พร้อมใช้งาน
+          <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+            <span id="statusBadge" class="text-[11px] bg-fuchsia-400/20 border border-fuchsia-300/40 text-purple-100 px-2.5 py-0.5 rounded-full inline-flex items-center">
+              <i class="fa-solid fa-circle text-[7px] text-fuchsia-300 mr-1.5"></i>DB แยกเฉพาะ
             </span>
-            <span class="text-[11px] text-indigo-200">Gemini 3.5 Flash-Lite</span>
+            <span class="text-[11px] text-purple-200/90">Gemini 3.5 Flash-Lite</span>
           </div>
         </div>
 
-        <!-- ปุ่มเปิด/เช็กสถานะการแจ้งเตือน -->
-        <button
-          type="button"
-          id="enableNotifBtn"
-          onclick="requestNotifPermission()"
-          class="bg-amber-300 hover:bg-amber-400 active:scale-95 transition text-indigo-950 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5 shrink-0"
-        >
-          <i class="fa-solid fa-bell"></i>
-          <span>เปิดแจ้งเตือน</span>
-        </button>
+        <!-- ปุ่มสลับโหมดมืด/สว่าง + ปุ่มเปิดแจ้งเตือน -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            id="themeToggleBtn"
+            onclick="toggleThemeMode()"
+            title="สลับโหมดมืด / สว่าง"
+            class="w-9 h-9 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-purple-100 flex items-center justify-center border border-white/20"
+          >
+            <i id="themeIcon" class="fa-solid fa-sun text-sm text-amber-200"></i>
+          </button>
+
+          <button
+            type="button"
+            id="enableNotifBtn"
+            onclick="requestNotifPermission()"
+            class="bg-fuchsia-300 hover:bg-fuchsia-200 active:scale-95 transition text-purple-950 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-bell"></i>
+            <span>เปิดแจ้งเตือน</span>
+          </button>
+        </div>
       </div>
 
       <!-- แถบแสดงผู้ใช้ปัจจุบัน + ปุ่มสลับบัญชี/ตั้งค่า -->
-      <div class="mt-3.5 bg-white/12 border border-white/20 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="mt-3.5 bg-black/20 dark:bg-white/10 border border-white/15 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-amber-200 text-xs">
+          <div class="w-8 h-8 rounded-full bg-fuchsia-500/30 border border-fuchsia-300/30 flex items-center justify-center shrink-0 text-fuchsia-200 text-xs">
             <i class="fa-solid fa-user-shield"></i>
           </div>
           <div class="truncate">
-            <p class="text-[10px] text-indigo-200 leading-none">ห้องข้อมูลของรหัสผู้ใช้</p>
+            <p class="text-[10px] text-purple-200/80 leading-none">ห้องข้อมูล Deadline Zero ของ</p>
             <p id="currentUserDisplay" class="text-xs font-semibold text-white truncate mt-1">กำลังตรวจสอบ...</p>
           </div>
         </div>
         <button
           type="button"
           onclick="openUserModal()"
-          class="bg-white/20 hover:bg-white/30 active:scale-95 transition text-white text-[11px] font-medium px-3 py-1.5 rounded-xl shrink-0 flex items-center gap-1"
+          class="bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-[11px] font-medium px-3 py-1.5 rounded-xl shrink-0 flex items-center gap-1 border border-white/15"
         >
           <i class="fa-solid fa-repeat"></i> เปลี่ยนผู้ใช้
         </button>
@@ -74,47 +103,47 @@
     </header>
 
     <!-- ==================== MODAL: ตั้งค่า / สลับรหัสผู้ใช้ ==================== -->
-    <div id="userModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-100 space-y-4">
+    <div id="userModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-[#1a0e30] w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-purple-200 dark:border-purple-800/60 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-user-lock text-indigo-600"></i> ตั้งค่ารหัสผู้ใช้ส่วนตัว
+          <h3 class="text-base font-semibold text-slate-800 dark:text-purple-100 flex items-center gap-2">
+            <i class="fa-solid fa-user-lock text-purple-600 dark:text-fuchsia-400"></i> ตั้งค่ารหัสผู้ใช้ส่วนตัว
           </h3>
-          <button type="button" id="closeModalBtn" onclick="closeUserModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <button type="button" id="closeModalBtn" onclick="closeUserModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-purple-200 p-1">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
-        <p class="text-xs text-slate-500 leading-relaxed">
-          กรอก<b>ชื่อหรือรหัสประจำตัว</b>ของคุณเพื่อแยกข้อมูล Reminder ออกจากคนอื่น (หากใช้หลายเครื่องให้กรอกรหัสเดิมข้อมูลจะซิงก์หากันทันที)
+        <p class="text-xs text-slate-500 dark:text-purple-300/80 leading-relaxed">
+          กรอก<b>ชื่อหรือรหัสประจำตัว</b>สำหรับห้อง <b>Deadline Zero</b> (แยกข้อมูลจากเว็บเดิมอัตโนมัติ)
         </p>
 
         <form id="userSetupForm" class="space-y-3">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อ / รหัสผู้ใช้ (ภาษาอังกฤษหรือตัวเลข)</label>
+            <label class="block text-xs font-medium text-slate-700 dark:text-purple-200 mb-1">ชื่อ / รหัสผู้ใช้</label>
             <input
               type="text"
               id="inputUserId"
-              placeholder="เช่น คุณสมปอง หรือ user01"
+              placeholder="เช่น user01"
               required
-              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-[#100820] text-slate-800 dark:text-white border border-slate-200 dark:border-purple-800/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อ Topic ในแอป ntfy (ไม่บังคับ)</label>
+            <label class="block text-xs font-medium text-slate-700 dark:text-purple-200 mb-1">ชื่อ Topic ในแอป ntfy (ไม่บังคับ)</label>
             <input
               type="text"
               id="inputNtfyTopic"
               placeholder="เช่น reminder-001"
-              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-[#100820] text-slate-800 dark:text-white border border-slate-200 dark:border-purple-800/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
-            <p class="text-[10px] text-slate-400 mt-1">* ใส่ชื่อ Topic เดียวกับที่กด Subscribe ในแอป ntfy บนมือถือของคุณ</p>
+            <p class="text-[10px] text-slate-400 dark:text-purple-400/70 mt-1">* ใส่ชื่อ Topic เดียวกับที่กด Subscribe ในแอป ntfy บนมือถือ</p>
           </div>
 
           <button
             type="submit"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white text-sm font-medium py-2.5 rounded-xl shadow-sm"
+            class="w-full bg-purple-700 hover:bg-purple-600 active:scale-95 transition text-white text-sm font-medium py-2.5 rounded-xl shadow-sm"
           >
             บันทึกและเข้าใช้งานห้องนี้
           </button>
@@ -125,24 +154,24 @@
     <!-- ==================== SECTION 1: REMINDERS ==================== -->
     <main id="section-reminders" class="p-4 flex-1 space-y-4">
       <!-- ฟอร์มเพิ่มรายการใหม่ -->
-      <form id="reminderForm" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+      <form id="reminderForm" class="bg-purple-50/70 dark:bg-[#1a0e30]/90 p-4 rounded-2xl border border-purple-200/80 dark:border-purple-800/50 shadow-xs space-y-3">
         <input
           type="text"
           id="taskTitle"
           placeholder="ต้องทำอะไร? (เช่น อ่านหนังสือสอบ, ส่งงาน)"
           required
-          class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+          class="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#100820] text-slate-800 dark:text-purple-100 placeholder-slate-400 dark:placeholder-purple-400/50 border border-purple-200 dark:border-purple-800/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
         />
 
         <div class="flex gap-2">
           <input
             type="datetime-local"
             id="taskDate"
-            class="flex-1 px-3 py-2 text-xs text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            class="flex-1 px-3 py-2 text-xs text-slate-700 dark:text-purple-100 bg-white dark:bg-[#100820] border border-purple-200 dark:border-purple-800/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
           />
           <button
             type="submit"
-            class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm shrink-0"
+            class="bg-purple-700 hover:bg-purple-600 active:scale-95 transition text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm shrink-0"
           >
             <i class="fa-solid fa-plus"></i> เพิ่ม
           </button>
@@ -150,14 +179,14 @@
 
         <!-- ปุ่มตั้งเวลาด่วนช่วยให้กรอกง่ายขึ้น -->
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-          <span class="text-[11px] text-slate-400 shrink-0 mr-0.5">ตั้งด่วน:</span>
-          <button type="button" onclick="setQuickTime(15)" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition">
+          <span class="text-[11px] text-slate-400 dark:text-purple-400/70 shrink-0 mr-0.5">ตั้งด่วน:</span>
+          <button type="button" onclick="setQuickTime(15)" class="shrink-0 text-[11px] bg-white dark:bg-[#231240] hover:bg-purple-100 dark:hover:bg-purple-900/60 text-slate-600 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 px-2.5 py-1 rounded-full transition">
             +15 นาที
           </button>
-          <button type="button" onclick="setQuickTime(60)" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition">
+          <button type="button" onclick="setQuickTime(60)" class="shrink-0 text-[11px] bg-white dark:bg-[#231240] hover:bg-purple-100 dark:hover:bg-purple-900/60 text-slate-600 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 px-2.5 py-1 rounded-full transition">
             +1 ชม.
           </button>
-          <button type="button" onclick="setTomorrowMorning()" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition">
+          <button type="button" onclick="setTomorrowMorning()" class="shrink-0 text-[11px] bg-white dark:bg-[#231240] hover:bg-purple-100 dark:hover:bg-purple-900/60 text-slate-600 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 px-2.5 py-1 rounded-full transition">
             พรุ่งนี้ 08:00
           </button>
         </div>
@@ -166,8 +195,8 @@
       <!-- รายการแจ้งเตือนแยกตามหมวดหมู่ -->
       <div class="space-y-4">
         <div class="flex items-center justify-between px-1">
-          <h2 class="text-sm font-semibold text-slate-700">รายการของคุณ</h2>
-          <span id="taskCount" class="text-xs font-medium bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-full">กำลังโหลด...</span>
+          <h2 class="text-sm font-semibold text-slate-700 dark:text-purple-100">รายการของคุณ</h2>
+          <span id="taskCount" class="text-xs font-medium bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-200 px-2.5 py-0.5 rounded-full">กำลังโหลด...</span>
         </div>
 
         <div id="reminderList" class="space-y-4">
@@ -177,31 +206,31 @@
     </main>
 
     <!-- ==================== SECTION 2: AI AGENT ==================== -->
-    <main id="section-ai" class="hidden flex-1 flex flex-col p-4 h-[calc(100vh-175px)]">
+    <main id="section-ai" class="hidden flex-1 flex flex-col p-4 h-[calc(100vh-225px)]">
       <!-- ปุ่มคำสั่งลัดให้ AI ช่วย -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
-        <button type="button" onclick="quickAsk('ช่วยเพิ่มงานใหม่ให้หน่อย พิมพ์ชื่อและเวลาส่งให้เลย เช่น เพิ่มงาน ส่งการบ้าน พรุ่งนี้ 18:00')" class="shrink-0 text-xs bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3 py-1.5 rounded-full hover:bg-emerald-100 transition">
+        <button type="button" onclick="quickAsk('ช่วยเพิ่มงานใหม่ให้หน่อย พิมพ์ชื่อและเวลาส่งให้เลย เช่น เพิ่มงาน ส่งการบ้าน พรุ่งนี้ 18:00')" class="shrink-0 text-xs bg-fuchsia-50 dark:bg-fuchsia-950/60 text-fuchsia-800 dark:text-fuchsia-200 border border-fuchsia-200 dark:border-fuchsia-800/60 px-3 py-1.5 rounded-full hover:bg-fuchsia-100 dark:hover:bg-fuchsia-900/60 transition">
           ➕ สั่งเพิ่มงานด่วน
         </button>
-        <button type="button" onclick="quickAsk('ช่วยดูรายการแจ้งเตือนของฉันหน่อยว่าควรทำอะไรก่อนหลัง')" class="shrink-0 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-3 py-1.5 rounded-full hover:bg-indigo-100 transition">
+        <button type="button" onclick="quickAsk('ช่วยดูรายการแจ้งเตือนของฉันหน่อยว่าควรทำอะไรก่อนหลัง')" class="shrink-0 text-xs bg-purple-50 dark:bg-purple-950/70 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 px-3 py-1.5 rounded-full hover:bg-purple-100 dark:hover:bg-purple-900/60 transition">
           ✨ จัดลำดับงานให้หน่อย
         </button>
-        <button type="button" onclick="quickAsk('ช่วยวางแผนอ่านหนังสือและพักผ่อนสำหรับวันนี้ให้หน่อย')" class="shrink-0 text-xs bg-amber-50 text-amber-700 border border-amber-200/80 px-3 py-1.5 rounded-full hover:bg-amber-100 transition">
+        <button type="button" onclick="quickAsk('ช่วยวางแผนอ่านหนังสือและพักผ่อนสำหรับวันนี้ให้หน่อย')" class="shrink-0 text-xs bg-violet-50 dark:bg-violet-950/70 text-violet-800 dark:text-violet-200 border border-violet-200 dark:border-violet-800/60 px-3 py-1.5 rounded-full hover:bg-violet-100 dark:hover:bg-violet-900/60 transition">
           📅 วางแผนวันนี้
         </button>
-        <button type="button" onclick="quickAsk('สรุปงานที่เลย deadline มาแล้ว และงานใกล้ถึงกำหนด 1-3 วันให้หน่อย')" class="shrink-0 text-xs bg-rose-50 text-rose-700 border border-rose-200/80 px-3 py-1.5 rounded-full hover:bg-rose-100 transition">
+        <button type="button" onclick="quickAsk('สรุปงานที่เลย deadline มาแล้ว และงานใกล้ถึงกำหนด 1-3 วันให้หน่อย')" class="shrink-0 text-xs bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-800/50 px-3 py-1.5 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/50 transition">
           🚨 เช็กงานเร่งด่วน
         </button>
       </div>
 
       <!-- กล่องข้อความแชต -->
-      <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+      <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-3.5 bg-purple-50/60 dark:bg-[#100820] rounded-2xl border border-purple-200/80 dark:border-purple-800/50">
         <div class="flex items-start gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
+          <div class="w-8 h-8 rounded-full bg-purple-700 text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
             <i class="fa-solid fa-robot"></i>
           </div>
-          <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-xs border border-slate-100 text-sm text-slate-700 max-w-[82%]">
-            สวัสดีครับ! ผมคือผู้ช่วย AI ของคุณ สั่งให้ผม<b>เพิ่มรายการ Reminder</b> จัดตารางเวลา หรือสรุปงานค้างให้ได้เลยครับ 😊
+          <div class="bg-white dark:bg-[#1c0f36] p-3 rounded-2xl rounded-tl-none shadow-xs border border-purple-100 dark:border-purple-800/50 text-sm text-slate-700 dark:text-purple-100 max-w-[82%]">
+            สวัสดีครับ! ยินดีต้อนรับสู่ <b>Deadline Zero</b> สั่งให้ผมเพิ่มรายการ จัดลำดับงาน หรือสรุปเดดไลน์ค้างให้ได้เลยครับ 😊
           </div>
         </div>
       </div>
@@ -213,12 +242,12 @@
           id="chatInput"
           placeholder="เช่น เพิ่มงาน ติวเคมี 1/12/69 เที่ยงตรง..."
           required
-          class="flex-1 px-4 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500 transition"
+          class="flex-1 px-4 py-2.5 text-sm bg-purple-50 dark:bg-[#100820] text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-purple-400/50 border border-purple-200 dark:border-purple-800/60 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
         />
         <button
           type="submit"
           id="sendBtn"
-          class="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
+          class="w-10 h-10 rounded-full bg-purple-700 hover:bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
         >
           <i class="fa-solid fa-paper-plane text-xs"></i>
         </button>
@@ -226,12 +255,12 @@
     </main>
 
     <!-- Bottom Navigation Bar (สลับหน้าแบบ SPA) -->
-    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-200 flex justify-around py-2.5 px-4 shadow-lg">
-      <button type="button" onclick="switchTab('reminders')" id="tab-reminders" class="flex flex-col items-center text-indigo-600 font-medium text-xs gap-1 transition">
+    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 dark:bg-[#130a24]/95 backdrop-blur border-t border-purple-200/80 dark:border-purple-800/50 flex justify-around py-2.5 px-4 shadow-lg">
+      <button type="button" onclick="switchTab('reminders')" id="tab-reminders" class="flex flex-col items-center text-purple-700 dark:text-fuchsia-300 font-medium text-xs gap-1 transition">
         <i class="fa-solid fa-list-check text-lg"></i>
         <span>รายการเตือน</span>
       </button>
-      <button type="button" onclick="switchTab('ai')" id="tab-ai" class="flex flex-col items-center text-slate-400 hover:text-slate-600 font-medium text-xs gap-1 transition">
+      <button type="button" onclick="switchTab('ai')" id="tab-ai" class="flex flex-col items-center text-slate-400 dark:text-purple-400/60 hover:text-purple-600 dark:hover:text-purple-200 font-medium text-xs gap-1 transition">
         <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
         <span>AI ผู้ช่วย</span>
       </button>
@@ -265,7 +294,7 @@
       functionDeclarations: [
         {
           name: "add_reminder",
-          description: "Add a new reminder task to the current user's Firestore database.",
+          description: "Add a new reminder task to the current user's Deadline Zero Firestore collection.",
           parameters: Schema.object({
             properties: {
               title: Schema.string({
@@ -284,43 +313,95 @@
     const model = getGenerativeModel(ai, {
       model: "gemini-3.5-flash-lite",
       tools: [addReminderTool],
-      systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Reminder ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย เมื่อผู้ใช้ขอให้เพิ่มงานหรือเตือนความจำ ให้เรียกใช้ฟังก์ชัน add_reminder เสมอ และแปลงปี พ.ศ. (เช่น 69 หรือ 2569) เป็นปี ค.ศ. (2026) ให้ถูกต้องตามรูปแบบ YYYY-MM-DDTHH:MM เที่ยงตรงคือ 12:00 เที่ยงคืนคือ 00:00 หากระบุแค่วันที่โดยไม่ระบุเวลาให้เว้น dueDate เป็นค่าว่าง '' แล้วจึงแจ้งผลให้ผู้ใช้ทราบ"
+      systemInstruction: "คุณคือผู้ช่วยส่วนตัวในแอป Deadline Zero ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ เข้าใจง่าย เมื่อผู้ใช้ขอให้เพิ่มงานหรือเตือนความจำ ให้เรียกใช้ฟังก์ชัน add_reminder เสมอ และแปลงปี พ.ศ. (เช่น 69 หรือ 2569) เป็นปี ค.ศ. (2026) ให้ถูกต้องตามรูปแบบ YYYY-MM-DDTHH:MM เที่ยงตรงคือ 12:00 เที่ยงคืนคือ 00:00 หากระบุแค่วันที่โดยไม่ระบุเวลาให้เว้น dueDate เป็นค่าว่าง '' แล้วจึงแจ้งผลให้ผู้ใช้ทราบ"
     });
 
-    let activeUserId = localStorage.getItem("reminder_user_id") || "";
-    let activeNtfyTopic = localStorage.getItem("reminder_ntfy_topic") || "my-reminder-pornpipat-9842";
+    // แยก key localStorage เฉพาะของ deadline-zero ไม่ให้ปนกับเว็บเดิม
+    let activeUserId = localStorage.getItem("dz_user_id") || "";
+    let activeNtfyTopic = localStorage.getItem("dz_ntfy_topic") || "reminder-001";
     let unsubscribeSnapshot = null;
 
     let currentReminders = [];
     const notifiedIds = new Set();
 
+    // จัดการโหมดมืด / สว่าง (เริ่มต้นเป็นโหมดมืดธีมม่วง-ดำ)
+    function applyThemeMode(mode) {
+      const htmlEl = document.documentElement;
+      const iconEl = document.getElementById("themeIcon");
+      if (mode === "light") {
+        htmlEl.classList.remove("dark");
+        if (iconEl) iconEl.className = "fa-solid fa-moon text-sm text-purple-100";
+      } else {
+        htmlEl.classList.add("dark");
+        if (iconEl) iconEl.className = "fa-solid fa-sun text-sm text-amber-200";
+      }
+      localStorage.setItem("dz_theme", mode);
+    }
+
+    window.toggleThemeMode = function () {
+      const isDark = document.documentElement.classList.contains("dark");
+      applyThemeMode(isDark ? "light" : "dark");
+    };
+
+    applyThemeMode(localStorage.getItem("dz_theme") || "dark");
+
     function classifyReminder(item, nowMs = Date.now()) {
       if (item.done) {
-        return { key: "done", label: "เสร็จแล้ว", badgeText: "เสร็จแล้ว", badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        return {
+          key: "done",
+          label: "เสร็จแล้ว",
+          badgeText: "เสร็จแล้ว",
+          badgeClass: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+        };
       }
 
       const rawDate = item.dueDate || item.datetime || item.time;
       if (!rawDate) {
-        return { key: "week", label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์", badgeText: "วางแผนล่วงหน้า", badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200" };
+        return {
+          key: "week",
+          label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์",
+          badgeText: "วางแผนล่วงหน้า",
+          badgeClass: "bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-200 border-purple-200 dark:border-purple-800/60"
+        };
       }
 
       const targetMs = new Date(rawDate).getTime();
       if (Number.isNaN(targetMs)) {
-        return { key: "week", label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์", badgeText: "วางแผนล่วงหน้า", badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200" };
+        return {
+          key: "week",
+          label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์",
+          badgeText: "วางแผนล่วงหน้า",
+          badgeClass: "bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-200 border-purple-200 dark:border-purple-800/60"
+        };
       }
 
       const diffMs = targetMs - nowMs;
       const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
 
       if (diffMs < 0) {
-        return { key: "overdue", label: "เลยเวลา deadline มาแล้ว", badgeText: "เลยกำหนด", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" };
+        return {
+          key: "overdue",
+          label: "เลยเวลา deadline มาแล้ว",
+          badgeText: "เลยกำหนด",
+          badgeClass: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
+        };
       }
 
       if (diffMs <= threeDaysMs) {
-        return { key: "soon", label: "เหลือเวลาเตือนอีก 1-3 วัน", badgeText: "ใกล้ถึงเวลา (1-3 วัน)", badgeClass: "bg-amber-50 text-amber-800 border-amber-200" };
+        return {
+          key: "soon",
+          label: "เหลือเวลาเตือนอีก 1-3 วัน",
+          badgeText: "ใกล้ถึงเวลา (1-3 วัน)",
+          badgeClass: "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60"
+        };
       }
 
-      return { key: "week", label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์", badgeText: "ล่วงหน้า (~1 สัปดาห์)", badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200" };
+      return {
+        key: "week",
+        label: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์",
+        badgeText: "ล่วงหน้า (~1 สัปดาห์)",
+        badgeClass: "bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-200 border-purple-200 dark:border-purple-800/60"
+      };
     }
 
     let swRegistration = null;
@@ -330,7 +411,7 @@
         self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
         self.addEventListener('notificationclick', (e) => {
           e.notification.close();
-          e.waitUntil(clients.openWindow('/'));
+          e.waitUntil(clients.openWindow('/deadline-zero/'));
         });
       `;
       const swBlob = new Blob([swCode], { type: "application/javascript" });
@@ -346,7 +427,7 @@
           method: "POST",
           body: `${titleText}: ${bodyText}`,
           headers: {
-            "Title": `My Reminder (${activeUserId || "guest"})`,
+            "Title": `Deadline Zero (${activeUserId || "guest"})`,
             "Priority": "high",
             "Tags": "alarm_clock"
           }
@@ -417,16 +498,16 @@
       if (!btn || !("Notification" in window)) return;
 
       if (Notification.permission === "granted") {
-        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>แจ้งเตือนเปิดอยู่</span>';
-        btn.className = "bg-emerald-300 text-emerald-950 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5 shrink-0";
+        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>เปิดอยู่</span>';
+        btn.className = "bg-emerald-300 text-emerald-950 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5";
       } else if (Notification.permission === "denied") {
         btn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> <span>ถูกบล็อก</span>';
-        btn.className = "bg-rose-200 text-rose-900 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5 shrink-0";
+        btn.className = "bg-rose-200 text-rose-900 font-semibold text-xs px-3 py-2 rounded-2xl shadow-sm flex items-center gap-1.5";
       }
     }
 
     window.requestNotifPermission = async function () {
-      await sendNtfyNotification("Test Alert", `Connected as ${activeUserId || "guest"}`);
+      await sendNtfyNotification("Test Alert", `Connected to Deadline Zero as ${activeUserId || "guest"}`);
 
       if (!("Notification" in window)) {
         alert("ส่งข้อความทดสอบไปที่แอป ntfy แล้วครับ");
@@ -443,7 +524,7 @@
 
       if (permission === "granted") {
         await triggerSystemNotification(
-          "My Reminder Ready",
+          "Deadline Zero Ready",
           `Active user: ${activeUserId || "guest"}`,
           "setup-test",
           false
@@ -456,7 +537,9 @@
     function renderReminderCard(data, badgeInfo) {
       const item = document.createElement("div");
       item.className = `flex items-center justify-between p-3.5 rounded-2xl border transition ${
-        data.done ? "bg-slate-50 border-slate-100 opacity-65" : "bg-white border-slate-200/90 shadow-xs"
+        data.done
+          ? "bg-slate-50/80 dark:bg-[#140a26]/60 border-slate-100 dark:border-purple-900/40 opacity-65"
+          : "bg-white dark:bg-[#190d30] border-purple-200/80 dark:border-purple-800/50 shadow-xs"
       }`;
 
       const formattedDate = data.dueDate
@@ -465,18 +548,18 @@
 
       item.innerHTML = `
         <div class="flex items-center gap-3 flex-1 min-w-0">
-          <button type="button" onclick="toggleDone('${data.id}', ${!data.done})" class="text-lg ${data.done ? 'text-emerald-500' : 'text-slate-300 hover:text-indigo-500'} transition shrink-0">
+          <button type="button" onclick="toggleDone('${data.id}', ${!data.done})" class="text-lg ${data.done ? 'text-emerald-500' : 'text-slate-300 dark:text-purple-500/60 hover:text-purple-500'} transition shrink-0">
             <i class="fa-solid ${data.done ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i>
           </button>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <p class="text-sm font-medium text-slate-800 truncate ${data.done ? 'line-through text-slate-400' : ''}">${escapeHtml(data.title)}</p>
+              <p class="text-sm font-medium text-slate-800 dark:text-purple-100 truncate ${data.done ? 'line-through text-slate-400 dark:text-purple-400/50' : ''}">${escapeHtml(data.title)}</p>
               <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border ${badgeInfo.badgeClass}">${badgeInfo.badgeText}</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${formattedDate}</p>
+            <p class="text-[11px] text-slate-400 dark:text-purple-300/70 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${formattedDate}</p>
           </div>
         </div>
-        <button type="button" onclick="removeTask('${data.id}')" class="text-slate-300 hover:text-rose-500 p-1.5 ml-2 transition shrink-0">
+        <button type="button" onclick="removeTask('${data.id}')" class="text-slate-300 dark:text-purple-500/50 hover:text-rose-500 p-1.5 ml-2 transition shrink-0">
           <i class="fa-solid fa-trash-can text-sm"></i>
         </button>
       `;
@@ -488,7 +571,7 @@
       listEl.innerHTML = "";
 
       if (currentReminders.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">ยังไม่มีรายการแจ้งเตือนในห้องของ <b>${escapeHtml(activeUserId)}</b> ลองเพิ่มรายการแรกด้านบนเลย!</p>`;
+        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 dark:text-purple-300/70 py-8">ยังไม่มีรายการแจ้งเตือนในห้อง Deadline Zero ของ <b>${escapeHtml(activeUserId)}</b> ลองเพิ่มรายการแรกด้านบนเลย!</p>`;
         return;
       }
 
@@ -510,25 +593,25 @@
           key: "week",
           title: "เหลือเวลาก่อนเตือนอีก 1 สัปดาห์",
           icon: "fa-calendar-week",
-          headerClass: "text-indigo-700 bg-indigo-50 border-indigo-200/80"
+          headerClass: "text-purple-800 dark:text-purple-200 bg-purple-50 dark:bg-purple-950/70 border-purple-200/80 dark:border-purple-800/60"
         },
         {
           key: "soon",
           title: "เหลือเวลาเตือนอีก 1-3 วัน",
           icon: "fa-hourglass-half",
-          headerClass: "text-amber-800 bg-amber-50 border-amber-200/80"
+          headerClass: "text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 border-amber-200/80 dark:border-amber-800/60"
         },
         {
           key: "overdue",
           title: "เลยเวลา deadline มาแล้ว",
           icon: "fa-circle-exclamation",
-          headerClass: "text-rose-700 bg-rose-50 border-rose-200/80"
+          headerClass: "text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 border-rose-200/80 dark:border-rose-800/60"
         },
         {
           key: "done",
           title: "เสร็จแล้ว",
           icon: "fa-circle-check",
-          headerClass: "text-emerald-700 bg-emerald-50 border-emerald-200/80"
+          headerClass: "text-emerald-700 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/80 dark:border-emerald-800/60"
         }
       ];
 
@@ -546,7 +629,7 @@
             <i class="fa-solid ${sec.icon}"></i>
             <span>${sec.title}</span>
           </span>
-          <span class="text-[11px] bg-white/80 px-2 py-0.5 rounded-full">${entries.length}</span>
+          <span class="text-[11px] bg-white/80 dark:bg-black/30 px-2 py-0.5 rounded-full">${entries.length}</span>
         `;
         sectionWrap.appendChild(secHeader);
 
@@ -561,7 +644,6 @@
       });
     }
 
-    // ตรวจสอบเวลาและอัปเดตหมวดหมู่: ส่งเข้า ntfy เสมอเมื่อถึงเวลา และยิง Web Notification หากได้รับอนุญาต
     function checkDueReminders() {
       if (currentReminders.length > 0) {
         renderCategorizedReminders();
@@ -581,7 +663,7 @@
 
             if ("Notification" in window && Notification.permission === "granted") {
               triggerSystemNotification(
-                `My Reminder (${activeUserId || "guest"})`,
+                `Deadline Zero (${activeUserId || "guest"})`,
                 reminderTitle,
                 item.id,
                 false
@@ -621,15 +703,16 @@
       activeUserId = newId;
       activeNtfyTopic = newTopic;
 
-      localStorage.setItem("reminder_user_id", activeUserId);
-      localStorage.setItem("reminder_ntfy_topic", activeNtfyTopic);
+      localStorage.setItem("dz_user_id", activeUserId);
+      localStorage.setItem("dz_ntfy_topic", activeNtfyTopic);
 
       notifiedIds.clear();
       document.getElementById("userModal").classList.add("hidden");
       startListeningForUser(activeUserId);
     });
 
-    const remindersCol = collection(db, "reminders");
+    // แยก collection ใหม่เฉพาะ deadline-zero ไม่ให้ปนกับ reminders ของเว็บเดิม
+    const remindersCol = collection(db, "deadline_zero_reminders");
 
     function startListeningForUser(userId) {
       document.getElementById("currentUserDisplay").textContent = userId;
@@ -723,11 +806,11 @@
     });
 
     window.toggleDone = async (id, newState) => {
-      await updateDoc(doc(db, "reminders", id), { done: newState });
+      await updateDoc(doc(db, "deadline_zero_reminders", id), { done: newState });
     };
 
     window.removeTask = async (id) => {
-      await deleteDoc(doc(db, "reminders", id));
+      await deleteDoc(doc(db, "deadline_zero_reminders", id));
     };
 
     const chatForm = document.getElementById("chatForm");
@@ -831,14 +914,14 @@
       const wrapper = document.createElement("div");
       if (sender === "user") {
         wrapper.className = "flex justify-end";
-        wrapper.innerHTML = `<div class="bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-none text-sm max-w-[82%] shadow-xs">${escapeHtml(text)}</div>`;
+        wrapper.innerHTML = `<div class="bg-purple-700 text-white p-3 rounded-2xl rounded-tr-none text-sm max-w-[82%] shadow-xs">${escapeHtml(text)}</div>`;
       } else {
         wrapper.className = "flex items-start gap-2.5";
         wrapper.innerHTML = `
-          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
+          <div class="w-8 h-8 rounded-full bg-purple-700 text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
             <i class="fa-solid fa-robot"></i>
           </div>
-          <div id="${id}" class="bg-white p-3 rounded-2xl rounded-tl-none shadow-xs border border-slate-100 text-sm text-slate-700 max-w-[82%] whitespace-pre-line">${escapeHtml(text)}</div>
+          <div id="${id}" class="bg-white dark:bg-[#1c0f36] p-3 rounded-2xl rounded-tl-none shadow-xs border border-purple-100 dark:border-purple-800/50 text-sm text-slate-700 dark:text-purple-100 max-w-[82%] whitespace-pre-line">${escapeHtml(text)}</div>
         `;
       }
       chatBox.appendChild(wrapper);
@@ -862,13 +945,17 @@
       if (tab === "reminders") {
         secRem.classList.remove("hidden");
         secAi.classList.add("hidden");
-        tabRem.classList.replace("text-slate-400", "text-indigo-600");
-        tabAi.classList.replace("text-indigo-600", "text-slate-400");
+        tabRem.classList.remove("text-slate-400", "dark:text-purple-400/60");
+        tabRem.classList.add("text-purple-700", "dark:text-fuchsia-300");
+        tabAi.classList.remove("text-purple-700", "dark:text-fuchsia-300");
+        tabAi.classList.add("text-slate-400", "dark:text-purple-400/60");
       } else {
         secRem.classList.add("hidden");
         secAi.classList.remove("hidden");
-        tabAi.classList.replace("text-slate-400", "text-indigo-600");
-        tabRem.classList.replace("text-indigo-600", "text-slate-400");
+        tabAi.classList.remove("text-slate-400", "dark:text-purple-400/60");
+        tabAi.classList.add("text-purple-700", "dark:text-fuchsia-300");
+        tabRem.classList.remove("text-purple-700", "dark:text-fuchsia-300");
+        tabRem.classList.add("text-slate-400", "dark:text-purple-400/60");
       }
     }
   </script>
