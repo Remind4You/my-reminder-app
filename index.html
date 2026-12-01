@@ -561,8 +561,8 @@
       });
     }
 
-    // ตรวจสอบเวลาทุกๆ 10 วินาที: ส่งเข้า ntfy เสมอเมื่อถึงเวลา และยิง Web Notification หากได้รับอนุญาต
-    setInterval(() => {
+    // ตรวจสอบเวลาและอัปเดตหมวดหมู่: ส่งเข้า ntfy เสมอเมื่อถึงเวลา และยิง Web Notification หากได้รับอนุญาต
+    function checkDueReminders() {
       if (currentReminders.length > 0) {
         renderCategorizedReminders();
       }
@@ -590,7 +590,14 @@
           }
         }
       });
-    }, 10000);
+    }
+
+    setInterval(checkDueReminders, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        checkDueReminders();
+      }
+    });
 
     window.openUserModal = () => {
       document.getElementById("inputUserId").value = activeUserId;
@@ -705,10 +712,6 @@
 
       const title = titleInput.value.trim();
       if (!title) return;
-
-      if ("Notification" in window && Notification.permission === "default") {
-        await window.requestNotifPermission();
-      }
 
       titleInput.value = "";
       try {
