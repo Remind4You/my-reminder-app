@@ -106,7 +106,7 @@
             <input
               type="text"
               id="inputNtfyTopic"
-              placeholder="เช่น my-reminder-user01-1234"
+              placeholder="เช่น reminder-001"
               class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500"
             />
             <p class="text-[10px] text-slate-400 mt-1">* ใส่ชื่อ Topic เดียวกับที่กด Subscribe ในแอป ntfy บนมือถือของคุณ</p>
@@ -330,7 +330,7 @@
         self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
         self.addEventListener('notificationclick', (e) => {
           e.notification.close();
-          e.waitUntil(clients.openWindow('/my-reminder-app/'));
+          e.waitUntil(clients.openWindow('/'));
         });
       `;
       const swBlob = new Blob([swCode], { type: "application/javascript" });
@@ -346,7 +346,7 @@
           method: "POST",
           body: `${titleText}: ${bodyText}`,
           headers: {
-            "Title": `My Reminder (${activeUserId})`,
+            "Title": `My Reminder (${activeUserId || "guest"})`,
             "Priority": "high",
             "Tags": "alarm_clock"
           }
@@ -426,7 +426,7 @@
     }
 
     window.requestNotifPermission = async function () {
-      await sendNtfyNotification("Test Alert", `Connected as ${activeUserId}`);
+      await sendNtfyNotification("Test Alert", `Connected as ${activeUserId || "guest"}`);
 
       if (!("Notification" in window)) {
         alert("ส่งข้อความทดสอบไปที่แอป ntfy แล้วครับ");
@@ -444,7 +444,7 @@
       if (permission === "granted") {
         await triggerSystemNotification(
           "My Reminder Ready",
-          `Active user: ${activeUserId}`,
+          `Active user: ${activeUserId || "guest"}`,
           "setup-test",
           false
         );
@@ -561,12 +561,11 @@
       });
     }
 
+    // ตรวจสอบเวลาทุกๆ 10 วินาที: ส่งเข้า ntfy เสมอเมื่อถึงเวลา และยิง Web Notification หากได้รับอนุญาต
     setInterval(() => {
       if (currentReminders.length > 0) {
         renderCategorizedReminders();
       }
-
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
       if (!Array.isArray(currentReminders) || currentReminders.length === 0) return;
 
       const currentTimeStr = formatLocalDateTime(new Date());
@@ -582,7 +581,7 @@
 
             if ("Notification" in window && Notification.permission === "granted") {
               triggerSystemNotification(
-                `My Reminder (${activeUserId})`,
+                `My Reminder (${activeUserId || "guest"})`,
                 reminderTitle,
                 item.id,
                 false
