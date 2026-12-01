@@ -20,7 +20,6 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Transition นุ่มๆ สำหรับหน้าจอ การ์ด และ Modal */
     @keyframes tabEnter {
       from {
         opacity: 0;
@@ -64,15 +63,15 @@
 </head>
 <body class="flex justify-center min-h-screen selection:bg-fuchsia-200 selection:text-fuchsia-950">
 
-  <!-- กรอบแอปจำลองขนาดมือถือ -->
-  <div class="w-full max-w-md bg-white/92 backdrop-blur-md shadow-2xl shadow-violet-200/50 min-h-screen flex flex-col relative pb-24 border-x border-white/80">
+  <!-- กรอบแอป (ปรับสัดส่วนมือถือ / คอมได้) -->
+  <div id="appContainer" class="w-full max-w-md bg-white/92 backdrop-blur-md shadow-2xl shadow-violet-200/50 min-h-screen flex flex-col relative pb-24 border-x border-white/80 transition-all duration-300 ease-out">
 
     <!-- Header ดีไซน์ใหม่แบบ Floating Pill + Ambient Glow -->
     <header class="relative overflow-hidden bg-gradient-to-br from-cyan-500 via-indigo-500 to-fuchsia-500 text-white p-5 pb-6 rounded-b-[2rem] shadow-lg shadow-indigo-200/70">
       <div class="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-amber-200/25 blur-2xl"></div>
       <div class="pointer-events-none absolute -bottom-12 -left-8 w-36 h-36 rounded-full bg-cyan-200/25 blur-2xl"></div>
 
-      <div class="relative flex items-center justify-between gap-2">
+      <div class="relative flex items-center justify-between gap-2 flex-wrap">
         <div>
           <div class="inline-flex items-center gap-2 bg-white/95 text-slate-900 pl-1.5 pr-3.5 py-1 rounded-full shadow-sm">
             <span class="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 to-orange-400 text-white flex items-center justify-center shadow-2xs">
@@ -88,16 +87,41 @@
           </div>
         </div>
 
-        <!-- ปุ่มเปิด/เช็กสถานะการแจ้งเตือน -->
-        <button
-          type="button"
-          id="enableNotifBtn"
-          onclick="requestNotifPermission()"
-          class="bg-amber-300 hover:bg-amber-200 active:scale-95 transition-all duration-200 ease-out text-slate-900 font-semibold text-xs px-3.5 py-2.5 rounded-2xl shadow-md shadow-amber-500/20 flex items-center gap-1.5 shrink-0"
-        >
-          <i class="fa-solid fa-bell"></i>
-          <span>เปิดแจ้งเตือน</span>
-        </button>
+        <!-- ปุ่มสลับสัดส่วน (มือถือ / คอม) + ปุ่มเปิดแจ้งเตือน -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="inline-flex items-center bg-white/15 border border-white/25 rounded-2xl p-1 backdrop-blur-xs">
+            <button
+              type="button"
+              id="layoutMobileBtn"
+              onclick="setViewportMode('mobile')"
+              title="สัดส่วนมือถือ"
+              aria-label="สัดส่วนมือถือ"
+              class="w-7 h-7 rounded-xl bg-white text-indigo-700 active:scale-95 transition-all duration-200 flex items-center justify-center text-xs shadow-2xs"
+            >
+              <i class="fa-solid fa-mobile-screen-button"></i>
+            </button>
+            <button
+              type="button"
+              id="layoutDesktopBtn"
+              onclick="setViewportMode('desktop')"
+              title="สัดส่วนคอมพิวเตอร์"
+              aria-label="สัดส่วนคอมพิวเตอร์"
+              class="w-7 h-7 rounded-xl text-white/85 hover:text-white active:scale-95 transition-all duration-200 flex items-center justify-center text-xs"
+            >
+              <i class="fa-solid fa-desktop"></i>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="enableNotifBtn"
+            onclick="requestNotifPermission()"
+            class="bg-amber-300 hover:bg-amber-200 active:scale-95 transition-all duration-200 ease-out text-slate-900 font-semibold text-xs px-3.5 py-2.5 rounded-2xl shadow-md shadow-amber-500/20 flex items-center gap-1.5 shrink-0"
+          >
+            <i class="fa-solid fa-bell"></i>
+            <span>เปิดแจ้งเตือน</span>
+          </button>
+        </div>
       </div>
 
       <!-- แถบแสดงผู้ใช้ปัจจุบัน + ปุ่มสลับบัญชี/ตั้งค่า -->
@@ -175,57 +199,59 @@
 
     <!-- ==================== SECTION 1: REMINDERS ==================== -->
     <main id="section-reminders" class="p-4 flex-1 space-y-4 animate-tab-enter">
-      <!-- ฟอร์มเพิ่มรายการใหม่แบบ Bento Card -->
-      <form id="reminderForm" class="bg-gradient-to-br from-white via-sky-50/60 to-fuchsia-50/60 p-4 rounded-[1.5rem] border border-indigo-100 shadow-sm shadow-indigo-100/50 space-y-3 transition-all duration-200">
-        <input
-          type="text"
-          id="taskTitle"
-          placeholder="ต้องทำอะไร? (เช่น อ่านหนังสือสอบ, ส่งงาน)"
-          required
-          class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition-all duration-200"
-        />
-
-        <div class="flex gap-2">
+      <div id="remindersGrid" class="space-y-4">
+        <!-- ฟอร์มเพิ่มรายการใหม่แบบ Bento Card -->
+        <form id="reminderForm" class="bg-gradient-to-br from-white via-sky-50/60 to-fuchsia-50/60 p-4 rounded-[1.5rem] border border-indigo-100 shadow-sm shadow-indigo-100/50 space-y-3 transition-all duration-200">
           <input
-            type="datetime-local"
-            id="taskDate"
-            class="flex-1 px-3 py-2 text-xs text-slate-700 bg-white border border-sky-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition-all duration-200"
+            type="text"
+            id="taskTitle"
+            placeholder="ต้องทำอะไร? (เช่น อ่านหนังสือสอบ, ส่งงาน)"
+            required
+            class="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition-all duration-200"
           />
-          <button
-            type="submit"
-            class="bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-600 hover:to-indigo-600 active:scale-95 transition-all duration-200 ease-out text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm shadow-indigo-200 shrink-0"
-          >
-            <i class="fa-solid fa-plus"></i> เพิ่ม
-          </button>
-        </div>
 
-        <!-- ปุ่มตั้งเวลาด่วนช่วยให้กรอกง่ายขึ้น -->
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-          <span class="text-[11px] text-slate-400 shrink-0 mr-0.5">ตั้งด่วน:</span>
-          <button type="button" onclick="setQuickTime(15)" class="shrink-0 text-[11px] bg-white hover:bg-cyan-50 active:scale-95 text-cyan-700 font-medium border border-cyan-200/80 px-2.5 py-1 rounded-full transition-all duration-150">
-            +15 นาที
-          </button>
-          <button type="button" onclick="setQuickTime(60)" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 active:scale-95 text-indigo-700 font-medium border border-indigo-200/80 px-2.5 py-1 rounded-full transition-all duration-150">
-            +1 ชม.
-          </button>
-          <button type="button" onclick="setTomorrowMorning()" class="shrink-0 text-[11px] bg-white hover:bg-fuchsia-50 active:scale-95 text-fuchsia-700 font-medium border border-fuchsia-200/80 px-2.5 py-1 rounded-full transition-all duration-150">
-            พรุ่งนี้ 08:00
-          </button>
-        </div>
-      </form>
+          <div class="flex gap-2">
+            <input
+              type="datetime-local"
+              id="taskDate"
+              class="flex-1 px-3 py-2 text-xs text-slate-700 bg-white border border-sky-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition-all duration-200"
+            />
+            <button
+              type="submit"
+              class="bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-600 hover:to-indigo-600 active:scale-95 transition-all duration-200 ease-out text-white text-sm font-medium px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm shadow-indigo-200 shrink-0"
+            >
+              <i class="fa-solid fa-plus"></i> เพิ่ม
+            </button>
+          </div>
 
-      <!-- รายการแจ้งเตือนแยกตามหมวดหมู่ -->
-      <div class="space-y-4">
-        <div class="flex items-center justify-between px-1">
-          <h2 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>
-            รายการของคุณ
-          </h2>
-          <span id="taskCount" class="text-xs font-semibold bg-white text-indigo-700 px-3 py-0.5 rounded-full border border-indigo-100 shadow-2xs transition-all duration-200">กำลังโหลด...</span>
-        </div>
+          <!-- ปุ่มตั้งเวลาด่วนช่วยให้กรอกง่ายขึ้น -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <span class="text-[11px] text-slate-400 shrink-0 mr-0.5">ตั้งด่วน:</span>
+            <button type="button" onclick="setQuickTime(15)" class="shrink-0 text-[11px] bg-white hover:bg-cyan-50 active:scale-95 text-cyan-700 font-medium border border-cyan-200/80 px-2.5 py-1 rounded-full transition-all duration-150">
+              +15 นาที
+            </button>
+            <button type="button" onclick="setQuickTime(60)" class="shrink-0 text-[11px] bg-white hover:bg-indigo-50 active:scale-95 text-indigo-700 font-medium border border-indigo-200/80 px-2.5 py-1 rounded-full transition-all duration-150">
+              +1 ชม.
+            </button>
+            <button type="button" onclick="setTomorrowMorning()" class="shrink-0 text-[11px] bg-white hover:bg-fuchsia-50 active:scale-95 text-fuchsia-700 font-medium border border-fuchsia-200/80 px-2.5 py-1 rounded-full transition-all duration-150">
+              พรุ่งนี้ 08:00
+            </button>
+          </div>
+        </form>
 
-        <div id="reminderList" class="space-y-4">
-          <!-- หมวดหมู่และรายการจะถูกสร้างด้วย JS -->
+        <!-- รายการแจ้งเตือนแยกตามหมวดหมู่ -->
+        <div id="remindersListCol" class="space-y-4">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>
+              รายการของคุณ
+            </h2>
+            <span id="taskCount" class="text-xs font-semibold bg-white text-indigo-700 px-3 py-0.5 rounded-full border border-indigo-100 shadow-2xs transition-all duration-200">กำลังโหลด...</span>
+          </div>
+
+          <div id="reminderList" class="space-y-4">
+            <!-- หมวดหมู่และรายการจะถูกสร้างด้วย JS -->
+          </div>
         </div>
       </div>
     </main>
@@ -280,7 +306,7 @@
     </main>
 
     <!-- Bottom Navigation Bar แบบ Floating Pill Dock -->
-    <div class="fixed bottom-3 w-full max-w-md px-4 pointer-events-none z-30">
+    <div id="bottomDockWrapper" class="fixed bottom-3 w-full max-w-md px-4 pointer-events-none z-30 transition-all duration-300 ease-out">
       <nav class="pointer-events-auto bg-white/95 backdrop-blur-md border border-indigo-100/90 rounded-2xl flex justify-around py-2 px-3 shadow-xl shadow-indigo-200/50">
         <button type="button" onclick="switchTab('reminders')" id="tab-reminders" class="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-indigo-50 text-indigo-600 font-semibold text-xs transition-all duration-200 ease-out active:scale-95">
           <i class="fa-solid fa-list-check text-base"></i>
@@ -943,8 +969,58 @@
     }
   </script>
 
-  <!-- สคริปต์สลับหน้าจอ SPA พร้อม Transition -->
+  <!-- สคริปต์สลับสัดส่วน (มือถือ / คอม) และสลับหน้าจอ SPA -->
   <script>
+    function setViewportMode(mode) {
+      const container = document.getElementById("appContainer");
+      const dock = document.getElementById("bottomDockWrapper");
+      const grid = document.getElementById("remindersGrid");
+      const form = document.getElementById("reminderForm");
+      const listCol = document.getElementById("remindersListCol");
+      const mobileBtn = document.getElementById("layoutMobileBtn");
+      const desktopBtn = document.getElementById("layoutDesktopBtn");
+
+      const isDesktop = mode === "desktop";
+
+      if (isDesktop) {
+        container.classList.remove("max-w-md");
+        container.classList.add("max-w-4xl");
+
+        dock.classList.remove("max-w-md");
+        dock.classList.add("max-w-4xl");
+
+        grid.classList.add("md:grid", "md:grid-cols-12", "md:gap-5", "md:items-start", "md:space-y-0");
+        form.classList.add("md:col-span-5", "md:sticky", "md:top-4");
+        listCol.classList.add("md:col-span-7");
+
+        desktopBtn.classList.add("bg-white", "text-indigo-700", "shadow-2xs");
+        desktopBtn.classList.remove("text-white/85", "hover:text-white");
+
+        mobileBtn.classList.remove("bg-white", "text-indigo-700", "shadow-2xs");
+        mobileBtn.classList.add("text-white/85", "hover:text-white");
+      } else {
+        container.classList.remove("max-w-4xl");
+        container.classList.add("max-w-md");
+
+        dock.classList.remove("max-w-4xl");
+        dock.classList.add("max-w-md");
+
+        grid.classList.remove("md:grid", "md:grid-cols-12", "md:gap-5", "md:items-start", "md:space-y-0");
+        form.classList.remove("md:col-span-5", "md:sticky", "md:top-4");
+        listCol.classList.remove("md:col-span-7");
+
+        mobileBtn.classList.add("bg-white", "text-indigo-700", "shadow-2xs");
+        mobileBtn.classList.remove("text-white/85", "hover:text-white");
+
+        desktopBtn.classList.remove("bg-white", "text-indigo-700", "shadow-2xs");
+        desktopBtn.classList.add("text-white/85", "hover:text-white");
+      }
+
+      localStorage.setItem("reminder_viewport_mode", isDesktop ? "desktop" : "mobile");
+    }
+
+    setViewportMode(localStorage.getItem("reminder_viewport_mode") || "mobile");
+
     function switchTab(tab) {
       const secRem = document.getElementById("section-reminders");
       const secAi = document.getElementById("section-ai");
